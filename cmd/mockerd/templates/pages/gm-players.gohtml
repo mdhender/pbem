@@ -1,0 +1,38 @@
+{{define "content"}}
+<section class="card">
+  <h2>Game membership</h2>
+  <a class="btn primary" href="{{url "gm-invite"}}">Invite player</a>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Position</th>
+          <th>Name</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>104</td>
+          <td>Morgan</td>
+          <td>Active</td>
+          <td><a class="btn " href="{{url "gm-player-edit"}}">Manage</a></td>
+        </tr>
+        <tr>
+          <td>105</td>
+          <td>Casey</td>
+          <td>Active</td>
+          <td><a class="btn " href="{{url "gm-player-edit"}}">Manage</a></td>
+        </tr>
+        <tr>
+          <td>106</td>
+          <td>Taylor</td>
+          <td>Invited</td>
+          <td><a class="btn " href="{{url "gm-invite"}}">Review</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}

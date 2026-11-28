@@ -1,0 +1,18 @@
+{{define "content"}}
+<section class="card">
+  <h2>Account details</h2>
+  <form method="post">
+    <label>Email address</label>
+    <input type="email" value="player@example.com">
+    <label>Display name</label>
+    <input type="text" value="Morgan">
+    <label>Status</label>
+    <select>
+      <option>Active</option>
+      <option>Suspended</option>
+    </select>
+    <div class="actions"><button class="primary">Save changes</button></div>
+  </form>
+  <a class="btn " href="{{url "admin-reset"}}">Initiate password reset</a><a class="btn " href="{{url "roles"}}">Manage roles</a>
+</section>
+{{end}}

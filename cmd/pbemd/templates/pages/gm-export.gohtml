@@ -1,0 +1,33 @@
+{{define "content"}}
+<section class="card">
+  <h2>Turn {{.Data.TurnLabel}} order archive</h2>
+  {{- if .Data.LockedSet}}
+  <p>Exporting the authoritative set of orders present when Turn {{.Data.TurnLabel}} was locked.</p>
+  {{- else}}
+  <p>Exporting current active submissions for Turn {{.Data.TurnLabel}}. Lock the turn to freeze the authoritative set.</p>
+  {{- end}}
+  <div class="grid">
+    <div>
+      <small>Positions</small>
+      <div class="num">{{.Data.PositionCount}}</div>
+    </div>
+    <div>
+      <small>Submitted</small>
+      <div class="num">{{.Data.Submitted}}</div>
+    </div>
+    <div>
+      <small>Order files</small>
+      <div class="num">{{.Data.FileCount}}</div>
+    </div>
+  </div>
+  <p class="muted">Archive: <code>{{.Data.ArchiveName}}</code> ({{bytes .Data.TotalBytes}} of order content plus <code>manifest.json</code> with position identifiers, timestamps, and SHA-256 checksums).</p>
+  <h3>Archive contents</h3>
+  <pre>{{range .Data.Paths}}{{.}}
+{{end}}</pre>
+  <div class="actions">
+    <a class="btn primary" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}/export/download">Download ZIP</a>
+    <a class="btn" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}">Back to turn</a>
+    <a class="btn" href="/gm/{{.Data.GameID}}">Turn dashboard</a>
+  </div>
+</section>
+{{end}}

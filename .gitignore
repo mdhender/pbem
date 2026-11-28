@@ -1,0 +1,19 @@
+*~
+*.db
+*.db-*
+*.exe
+*.gz
+*.tar
+*.tgz
+*.zip
+
+.env.local
+.env.*.local
+.idea/
+tmp/
+
+DS_Store
+
+# some agents will drop build artifacts in the root of the repository
+/pbem
+/mockerd

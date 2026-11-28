@@ -1,0 +1,38 @@
+{{define "content"}}
+<section class="card">
+  <h2>Turns</h2>
+  <a class="btn primary" href="{{url "gm-turn-edit"}}">Create turn</a>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Turn</th>
+          <th>Deadline</th>
+          <th>State</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>17</td>
+          <td>Dec 4</td>
+          <td><span class="tag ">Open</span></td>
+          <td><a class="btn " href="{{url "gm"}}">Manage</a></td>
+        </tr>
+        <tr>
+          <td>16</td>
+          <td>Nov 27</td>
+          <td>Published</td>
+          <td><a class="btn " href="{{url "gm-turn-history"}}">View</a></td>
+        </tr>
+        <tr>
+          <td>15</td>
+          <td>Nov 20</td>
+          <td>Archived</td>
+          <td><a class="btn " href="{{url "gm-turn-history"}}">View</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}

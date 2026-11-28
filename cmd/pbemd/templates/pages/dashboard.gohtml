@@ -1,0 +1,52 @@
+{{define "content"}}
+{{- if .Data.Memberships}}
+<div class="grid">
+  {{- range .Data.Memberships}}
+  <section class="card">
+    <h2>{{.GameName}}{{if .GameArchived}} <span class="tag warn">Archived</span>{{end}}</h2>
+    <p>{{if eq .Role "gamemaster"}}Gamemaster{{else}}Player{{range .Positions}} · {{.}}{{end}}{{end}}</p>
+    {{- if .CurrentTurnLabel}}
+    <p>Turn {{.CurrentTurnLabel}}
+      {{- if eq .CurrentTurnState "open"}} <span class="tag">Open</span>
+      {{- else if eq .CurrentTurnState "locked"}} <span class="tag warn">Locked</span>
+      {{- else if eq .CurrentTurnState "draft"}} <span class="tag warn">Draft</span>
+      {{- else if eq .CurrentTurnState "published"}} <span class="tag">Published</span>
+      {{- else if eq .CurrentTurnState "archived"}} <span class="tag">Archived</span>
+      {{- end}}
+      {{- if not .CurrentDeadline.IsZero}} · Due {{when .CurrentDeadline}}{{end}}
+    </p>
+      {{- if and (eq .Role "player") (not .Retired) (eq .CurrentTurnState "open") (gt (len .Positions) 0)}}
+        {{- if eq .OrdersSubmitted (len .Positions)}}
+        <p><span class="tag">Orders submitted</span></p>
+        {{- else if eq .OrdersSubmitted 0}}
+        <p><span class="tag warn">Awaiting orders</span></p>
+        {{- else}}
+        <p><span class="tag warn">{{.OrdersSubmitted}} of {{len .Positions}} positions submitted</span></p>
+        {{- end}}
+      {{- else if and (eq .Role "gamemaster") (not .Retired) (or (eq .CurrentTurnState "open") (eq .CurrentTurnState "locked")) (gt .ExpectedPositions 0)}}
+        <p class="muted">{{.SubmittedPositions}} of {{.ExpectedPositions}} {{if eq .ExpectedPositions 1}}position{{else}}positions{{end}} submitted orders</p>
+      {{- end}}
+      {{- if and (eq .Role "player") (not .Retired) .LatestReportTurnLabel}}
+        <p class="muted">Turn {{.LatestReportTurnLabel}} reports available</p>
+      {{- end}}
+    {{- else if not .Retired}}
+    <p class="muted">No turns yet.</p>
+    {{- end}}
+    {{- if .Retired}}
+    <p><span class="tag warn">Retired · read-only history</span></p>
+    {{- end}}
+    {{- if and (eq .Role "gamemaster") (not .Retired)}}
+    <div class="actions"><a class="btn primary" href="/gm/{{.GameID}}">Manage game</a></div>
+    {{- else if eq .Role "player"}}
+    <div class="actions"><a class="btn" href="/games/{{.GameID}}">{{if .Retired}}View retired game{{else}}Open game{{end}}</a></div>
+    {{- end}}
+  </section>
+  {{- end}}
+</div>
+{{- else}}
+<section class="card">
+  <h2>No games yet</h2>
+  <p>You are not a member of any game. A gamemaster adds you by sending an invitation.</p>
+</section>
+{{- end}}
+{{end}}

@@ -1,0 +1,19 @@
+{{define "content"}}
+<section class="card">
+  <h2>Versioned replacement</h2>
+  <form method="post">
+    <label>Position</label>
+    <input type="text" value="104">
+    <label>File to replace</label>
+    <input type="text" value="report.txt">
+    <div class="drop">
+      <strong>Upload replacement</strong>
+      <p class="muted">Drag files here or select from your computer.</p>
+      <input type="file" multiple>
+    </div>
+    <label>Reason</label>
+    <textarea></textarea>
+    <div class="actions"><button class="primary">Publish correction</button></div>
+  </form>
+</section>
+{{end}}

@@ -1,0 +1,12 @@
+{{define "content"}}
+<section class="card">
+  <h2>Stage reports</h2>
+  <div class="drop">
+    <strong>Upload report ZIP or individual files</strong>
+    <p class="muted">Drag files here or select from your computer.</p>
+    <input type="file" multiple>
+  </div>
+  <p>Use reports/&lt;position-id&gt;/ and shared/ folders in ZIP archives.</p>
+  <a class="btn primary" href="{{url "gm-import-preview"}}">Preview valid import</a><a class="btn " href="{{url "gm-import-error"}}">Preview validation errors</a>
+</section>
+{{end}}

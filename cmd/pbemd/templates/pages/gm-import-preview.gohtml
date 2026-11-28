@@ -1,0 +1,48 @@
+{{define "content"}}
+<section class="card">
+  <h2>Validation passed · Turn {{.Data.TurnLabel}}</h2>
+  <div class="grid">
+    <div>
+      <small>Matched positions</small>
+      <div class="num">{{.Data.MatchedPositions}}/{{.Data.ActivePositions}}</div>
+    </div>
+    <div>
+      <small>Private files</small>
+      <div class="num">{{.Data.PrivateFiles}}</div>
+    </div>
+    <div>
+      <small>Shared files</small>
+      <div class="num">{{.Data.SharedFiles}}</div>
+    </div>
+  </div>
+  <p class="notice">All recipients recognized and no conflicting filenames were found. Confirming stages these reports privately; players cannot see them until you publish Turn {{.Data.TurnLabel}}.</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Recipient</th>
+          <th>Files</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Groups}}
+        <tr>
+          <td>{{.Recipient}}</td>
+          <td>{{join .Files ", "}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  <div class="actions">
+    <form method="post" action="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}/import/confirm">
+      <input type="hidden" name="import_token" value="{{.Data.Token}}">
+      <button class="primary" type="submit">Confirm import</button>
+    </form>
+    <form method="post" action="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}/import/cancel">
+      <input type="hidden" name="import_token" value="{{.Data.Token}}">
+      <button type="submit">Cancel</button>
+    </form>
+  </div>
+</section>
+{{end}}

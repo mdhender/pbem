@@ -1,0 +1,21 @@
+{{define "content"}}
+{{- if not .Data.Active}}
+<p class="notice">This game is archived. Settings are read-only.</p>
+{{- end}}
+<section class="card">
+  <h2>Game settings</h2>
+  <p><strong>{{.Data.Name}}</strong> · Slug <code>{{.Data.Slug}}</code> · {{if .Data.Active}}<span class="tag">Active</span>{{else}}<span class="tag warn">Archived</span>{{end}}</p>
+  <p class="muted">Game name, slug, and archival status are managed by site administrators.</p>
+  <form method="post" action="/gm/{{.Data.ID}}/settings" autocomplete="off">
+    <label class="check">
+      <input type="checkbox" name="accept_late_orders" value="1"{{if .Data.AcceptLateOrders}} checked{{end}}{{if not .Data.Active}} disabled{{end}}>
+      Accept late orders after the turn deadline (until the turn is locked)
+    </label>
+    {{- if .Data.Active}}
+    <div class="actions">
+      <button class="primary">Save settings</button>
+    </div>
+    {{- end}}
+  </form>
+</section>
+{{end}}

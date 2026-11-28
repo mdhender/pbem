@@ -1,0 +1,22 @@
+# Retention-policy purge for expired soft-deleted files.
+# Authoritative locked orders and published report versions are never purged.
+# Install alongside pbem-purge.timer in /etc/systemd/system/.
+
+[Unit]
+Description=PBeM Exchange deleted-file retention purge
+
+[Service]
+Type=oneshot
+User=pbem
+Group=pbem
+WorkingDirectory=/var/lib/pbem
+EnvironmentFile=/etc/pbem/pbemd.env
+ExecStart=/usr/local/bin/pbemd -env production purge
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/var/lib/pbem
+UMask=0027

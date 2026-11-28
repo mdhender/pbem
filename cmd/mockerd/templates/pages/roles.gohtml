@@ -1,0 +1,55 @@
+{{define "content"}}
+<section class="card">
+  <h2>Site administrators</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Account</th>
+          <th>Role</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>admin@example.com</td>
+          <td>Administrator</td>
+          <td><button data-demo type="button">Revoke</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <button data-demo type="button">Grant administrator</button>
+</section>
+<section class="card">
+  <h2>Game gamemasters</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Game</th>
+          <th>Account</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Olympia — G4</td>
+          <td>gm@example.com</td>
+          <td><button data-demo type="button">Revoke</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <form method="post">
+    <label>Account email</label>
+    <input type="email" value="">
+    <label>Game</label>
+    <select>
+      <option>Olympia — G4</option>
+      <option>Westmarch</option>
+    </select>
+    <div class="actions"><button class="primary">Assign gamemaster</button></div>
+  </form>
+</section>
+{{end}}

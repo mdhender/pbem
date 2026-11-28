@@ -1,0 +1,48 @@
+{{define "content"}}
+<section class="card">
+  <h2>Staged reports · Turn {{.Data.TurnLabel}} <span class="tag warn">Not visible to players</span></h2>
+  <p>{{.Data.Private}} private {{if eq .Data.Private 1}}file{{else}}files{{end}} · {{.Data.Shared}} shared {{if eq .Data.Shared 1}}file{{else}}files{{end}} awaiting publication.</p>
+  {{- if .Data.Reports}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Recipient</th>
+          <th>File</th>
+          <th>Size</th>
+          <th>SHA-256</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Reports}}
+        <tr>
+          <td>{{.RecipientLabel}}</td>
+          <td>{{.OriginalName}}{{if gt .Version 1}} <span class="muted">(v{{.Version}})</span>{{end}}</td>
+          <td>{{bytes .SizeBytes}}</td>
+          <td><code title="{{.SHA256}}">{{.ShortSHA}}</code></td>
+          <td>
+            <a class="btn" href="/gm/{{$.Data.GameID}}/files/{{.ID}}/download">Download</a>
+            {{- if and $.Data.GameActive (eq $.Data.TurnState "locked")}}
+            <form method="post" action="/gm/{{$.Data.GameID}}/turns/{{$.Data.TurnID}}/staged/{{.ID}}/delete">
+              <button class="danger" type="submit">Remove</button>
+            </form>
+            {{- end}}
+          </td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No reports are staged for this turn yet.</p>
+  {{- end}}
+  <div class="actions">
+    {{- if and .Data.GameActive (eq .Data.TurnState "locked")}}
+    <a class="btn" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}/import">Add files</a>
+    <a class="btn primary" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}/publish">Review publication</a>
+    {{- end}}
+    <a class="btn" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}">Back to turn</a>
+  </div>
+</section>
+{{end}}

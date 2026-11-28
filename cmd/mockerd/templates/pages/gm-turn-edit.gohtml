@@ -1,0 +1,14 @@
+{{define "content"}}
+<section class="card">
+  <h2>Turn details</h2>
+  <form method="post">
+    <label>Turn label</label>
+    <input type="text" value="18">
+    <label>Deadline (UTC)</label>
+    <input type="datetime-local" value="2026-12-11T18:00">
+    <label><input type="checkbox"> Accept late submissions until locked</label>
+    <div class="actions"><button class="primary">Save draft</button></div>
+  </form>
+  <a class="btn " href="{{url "gm"}}">Open turn</a>
+</section>
+{{end}}

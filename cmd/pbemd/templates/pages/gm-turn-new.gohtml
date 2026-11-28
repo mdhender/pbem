@@ -1,0 +1,22 @@
+{{define "content"}}
+{{- if not .Data.Game.Active}}
+<p class="notice">This game is archived. New turns cannot be created.</p>
+{{- end}}
+<section class="card">
+  <h2>New turn (sequence #{{.Data.NextSequence}})</h2>
+  <p class="muted">Turns are created as drafts and are hidden from players until you open them. Only one turn can be open at a time.</p>
+  <form method="post" action="/gm/{{.Data.Game.ID}}/turns/new" autocomplete="off">
+    <label for="label">Turn label</label>
+    <input id="label" name="label" type="text" value="{{.Data.Label}}" maxlength="64" placeholder="e.g. {{.Data.NextSequence}} or Spring 1901" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required autofocus{{if not .Data.Game.Active}} disabled{{end}}>
+    <label for="deadline">Deadline (UTC, optional)</label>
+    <input id="deadline" name="deadline" type="datetime-local" value="{{.Data.Deadline}}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other"{{if not .Data.Game.Active}} disabled{{end}}>
+    <p class="muted">Deadlines are separate from locking. This game currently {{if .Data.Game.AcceptLateOrders}}accepts{{else}}does not accept{{end}} late orders after the deadline (configurable in <a href="/gm/{{.Data.Game.ID}}/settings">Settings</a>).</p>
+    <div class="actions">
+      {{- if .Data.Game.Active}}
+      <button class="primary">Create draft turn</button>
+      {{- end}}
+      <a class="btn" href="/gm/{{.Data.Game.ID}}/turns">Cancel</a>
+    </div>
+  </form>
+</section>
+{{end}}

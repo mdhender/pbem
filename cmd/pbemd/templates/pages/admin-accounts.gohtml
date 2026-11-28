@@ -1,0 +1,41 @@
+{{define "content"}}
+<section class="card">
+  <h2>Site accounts</h2>
+  <a class="btn primary" href="/admin/invitations">Invite account</a>
+  <form class="search" method="get" action="/admin/accounts" autocomplete="off">
+    <input name="q" type="search" value="{{.Data.Query}}" placeholder="Search by email or display name" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" aria-label="Search accounts">
+    <button>Search</button>
+    {{- if .Data.Query}}
+    <a class="btn" href="/admin/accounts">Clear</a>
+    {{- end}}
+  </form>
+  {{- if .Data.Accounts}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Display name</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Accounts}}
+        <tr>
+          <td>{{.Email}}</td>
+          <td>{{.DisplayName}}</td>
+          <td>{{if .Admin}}<span class="tag">Administrator</span>{{else}}—{{end}}</td>
+          <td>{{if .Active}}<span class="tag">Active</span>{{else}}<span class="tag warn">Suspended</span>{{end}}</td>
+          <td><a class="btn" href="/admin/accounts/{{.ID}}">Manage</a></td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p>No matching accounts.</p>
+  {{- end}}
+</section>
+{{end}}

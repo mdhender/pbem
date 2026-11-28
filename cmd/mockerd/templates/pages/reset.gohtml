@@ -1,0 +1,12 @@
+{{define "content"}}
+<section class="card">
+  <h2>Request a reset link</h2>
+  <form method="post">
+    <label>Email address</label>
+    <input type="email" value="">
+    <div class="actions"><button class="primary">Send reset link</button></div>
+  </form>
+  <p class="muted">If an eligible account exists, a reset link will be sent.</p>
+  <a class="btn " href="{{url "new-password"}}">Preview reset link</a>
+</section>
+{{end}}

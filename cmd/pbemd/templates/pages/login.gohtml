@@ -1,0 +1,15 @@
+{{define "content"}}
+<section class="card">
+  <h2>Welcome back</h2>
+  <form method="post" action="/login">
+    <input type="hidden" name="next" value="{{.Data.Next}}">
+    <label for="email">Email address</label>
+    <input id="email" name="email" type="email" value="{{.Data.Email}}" autocomplete="username" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <div class="actions"><button class="primary">Sign in</button></div>
+  </form>
+  <a class="btn" href="/password/reset">Forgot password?</a>
+  <p class="muted">Accounts are by invitation only.</p>
+</section>
+{{end}}

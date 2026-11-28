@@ -1,0 +1,61 @@
+{{define "content"}}
+<div class="grid">
+  <section class="card">
+    <h2>Accounts</h2>
+    <div class="num">{{.Data.Accounts}}</div>
+    {{- if .Data.SuspendedAccounts}}
+    <p class="muted">{{.Data.ActiveAccounts}} active · {{.Data.SuspendedAccounts}} suspended</p>
+    {{- end}}
+    <a class="btn" href="/admin/accounts">Manage</a>
+  </section>
+  <section class="card">
+    <h2>Active games</h2>
+    <div class="num">{{.Data.ActiveGames}}</div>
+    {{- if .Data.ArchivedGames}}
+    <p class="muted">{{.Data.ArchivedGames}} archived</p>
+    {{- end}}
+    <a class="btn" href="/admin/games">Manage</a>
+  </section>
+  <section class="card">
+    <h2>Pending invitations</h2>
+    <div class="num">{{.Data.PendingInvitations}}</div>
+    <a class="btn" href="/admin/invitations">Manage</a>
+  </section>
+  <section class="card">
+    <h2>Storage</h2>
+    <div class="num">{{bytes .Data.StorageUsedBytes}}</div>
+    <p class="muted">{{.Data.StoredFiles}} stored file(s)</p>
+    <a class="btn" href="/admin/storage">Manage</a>
+  </section>
+</div>
+<section class="card">
+  <h2>Recent activity</h2>
+  {{- if .Data.RecentActivity}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Actor</th>
+          <th>Game</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.RecentActivity}}
+        <tr>
+          <td>{{.Label}}</td>
+          <td>{{.Actor}}</td>
+          <td>{{if .GameName}}{{.GameName}}{{else}}—{{end}}</td>
+          <td>{{when .OccurredAt}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p>No activity recorded yet.</p>
+  {{- end}}
+  <div class="actions"><a class="btn" href="/admin/audit">View full audit log</a></div>
+</section>
+{{end}}

@@ -1,0 +1,35 @@
+{{define "content"}}
+<section class="card">
+  <h2>{{.Data.GameName}}{{if .Data.Retired}} <span class="tag warn">Retired · read only</span>{{end}}{{if not .Data.GameActive}} <span class="tag warn">Archived</span>{{end}}</h2>
+  {{- if .Data.Turns}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Turn</th>
+          <th>Published</th>
+          <th>Orders</th>
+          <th>Reports</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Turns}}
+        <tr>
+          <td><a href="/games/{{$.Data.GameID}}/history/{{.TurnID}}">Turn {{.Label}}</a>{{if eq .State "archived"}} <span class="tag">Archived</span>{{end}}</td>
+          <td>{{when .PublishedAt}}</td>
+          <td>{{.OrderCount}} {{if eq .OrderCount 1}}file{{else}}files{{end}}</td>
+          <td>{{.ReportCount}} {{if eq .ReportCount 1}}file{{else}}files{{end}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No published turns are available in your history yet.</p>
+  {{- end}}
+  <div class="actions">
+    <a class="btn primary" href="/games/{{.Data.GameID}}/history/archive">Download complete history</a>
+    <a class="btn" href="/games/{{.Data.GameID}}">Back to game</a>
+  </div>
+</section>
+{{end}}

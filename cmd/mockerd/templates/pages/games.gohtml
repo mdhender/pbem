@@ -1,0 +1,34 @@
+{{define "content"}}
+<section class="card">
+  <h2>Game registry</h2>
+  <a class="btn primary" href="{{url "game-edit"}}">Create game</a>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Game</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Olympia — G4</td>
+          <td>Active</td>
+          <td><a class="btn " href="{{url "game-edit"}}">Manage</a></td>
+        </tr>
+        <tr>
+          <td>T’Nyc — Alpha</td>
+          <td>Active</td>
+          <td><a class="btn " href="{{url "game-edit"}}">Manage</a></td>
+        </tr>
+        <tr>
+          <td>Old campaign</td>
+          <td>Archived</td>
+          <td><a class="btn " href="{{url "game-edit"}}">Manage</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}

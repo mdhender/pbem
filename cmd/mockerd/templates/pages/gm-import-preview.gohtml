@@ -1,0 +1,31 @@
+{{define "content"}}
+<section class="card">
+  <h2>Validation passed</h2>
+  <p>24 matched positions · 48 private files · 2 shared files.</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Recipient</th>
+          <th>Files</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>104</td>
+          <td>report.txt, map.png</td>
+        </tr>
+        <tr>
+          <td>105</td>
+          <td>report.txt, map.png</td>
+        </tr>
+        <tr>
+          <td>All game members</td>
+          <td>newsletter.pdf, world-map.png</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <a class="btn primary" href="{{url "gm-staged"}}">Confirm import</a><a class="btn " href="{{url "gm-import"}}">Cancel</a>
+</section>
+{{end}}

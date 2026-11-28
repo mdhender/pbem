@@ -1,0 +1,23 @@
+# Consistent daily backup of the PBeM Exchange database and file blobs.
+# Install alongside pbem-backup.timer in /etc/systemd/system/.
+
+[Unit]
+Description=PBeM Exchange consistent backup
+
+[Service]
+Type=oneshot
+User=pbem
+Group=pbem
+WorkingDirectory=/var/lib/pbem
+EnvironmentFile=/etc/pbem/pbemd.env
+ExecStart=/usr/local/bin/pbemd -env production backup -dir /var/backups/pbem -keep 14
+# Optional off-server sync (uncomment and configure your remote, e.g. rclone/restic/rsync):
+# ExecStartPost=/usr/bin/rclone sync /var/backups/pbem remote:pbem-backups
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/var/lib/pbem /var/backups/pbem
+UMask=0077

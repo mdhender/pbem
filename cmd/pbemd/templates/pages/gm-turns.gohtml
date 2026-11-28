@@ -1,0 +1,49 @@
+{{define "content"}}
+{{- if not .Data.Game.Active}}
+<p class="notice">This game is archived. Turns are read-only.</p>
+{{- end}}
+<section class="card">
+  <h2>Turns</h2>
+  <div class="actions">
+    {{- if .Data.Game.Active}}
+    <a class="btn primary" href="/gm/{{.Data.Game.ID}}/turns/new">Create turn</a>
+    {{- end}}
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/history/download">Download complete history</a>
+  </div>
+  {{- if .Data.Turns}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Turn</th>
+          <th>Deadline (UTC)</th>
+          <th>State</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Turns}}
+        <tr>
+          <td><strong>{{.Label}}</strong> <span class="muted">(#{{.Sequence}})</span></td>
+          <td>{{when .DeadlineAt}}</td>
+          <td>
+            {{- if .IsOpen}}<span class="tag">Open</span>
+            {{- else if .IsLocked}}<span class="tag warn">Locked</span>
+            {{- else if .IsDraft}}<span class="tag warn">Draft</span>
+            {{- else if .IsPublished}}<span class="tag">Published</span>
+            {{- else if .IsArchived}}<span class="tag">Archived</span>
+            {{- end}}
+          </td>
+          <td>
+            <a class="btn" href="/gm/{{$.Data.Game.ID}}/turns/{{.ID}}">{{if or .IsDraft .IsOpen .IsLocked}}Manage{{else}}View{{end}}</a>
+          </td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No turns have been created for this game yet.</p>
+  {{- end}}
+</section>
+{{end}}

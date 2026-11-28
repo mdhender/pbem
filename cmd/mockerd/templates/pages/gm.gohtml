@@ -1,0 +1,60 @@
+{{define "content"}}
+<section class="card">
+  <h2>Turn 17 <span class="tag ">Accepting orders</span></h2>
+  <p>Due Dec 4 · 18:00 UTC</p>
+  <div class="grid">
+    <div>
+      <small>Expected</small>
+      <div class="num">24</div>
+    </div>
+    <div>
+      <small>Submitted</small>
+      <div class="num">18</div>
+    </div>
+    <div>
+      <small>Missing</small>
+      <div class="num">6</div>
+    </div>
+  </div>
+  <a class="btn primary" href="{{url "gm-export"}}">Export orders</a><a class="btn " href="{{url "gm-lock"}}">Lock turn</a>
+</section>
+<section class="card">
+  <h2>Submissions</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Position</th>
+          <th>Player</th>
+          <th>Status</th>
+          <th>Files</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>104 — Westmarch</td>
+          <td>Morgan</td>
+          <td><span class="tag ">Submitted</span></td>
+          <td><a href="{{url "gm-submission"}}">2 files</a></td>
+        </tr>
+        <tr>
+          <td>105 — Black Company</td>
+          <td>Casey</td>
+          <td><span class="tag ">Submitted</span></td>
+          <td>1 file</td>
+        </tr>
+        <tr>
+          <td>106 — Silver League</td>
+          <td>Taylor</td>
+          <td><span class="tag warn">Missing</span></td>
+          <td>0 files</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="card">
+  <h2>Turn processing</h2>
+  <a class="btn " href="{{url "gm-import"}}">Import reports</a><a class="btn " href="{{url "gm-publish"}}">Publish results</a>
+</section>
+{{end}}

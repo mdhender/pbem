@@ -1,0 +1,28 @@
+{{define "content"}}
+<section class="card">
+  <h2>Nothing imported · Turn {{.Data.TurnLabel}}</h2>
+  <p class="error">The archive could not be imported because of the validation issues below. No files were staged.</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Issue</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Issues}}
+        <tr>
+          <td><code>{{.Path}}</code></td>
+          <td>{{.Issue}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  <div class="actions">
+    <a class="btn primary" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}/import">Return to import</a>
+    <a class="btn" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}">Back to turn</a>
+  </div>
+</section>
+{{end}}

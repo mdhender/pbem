@@ -1,0 +1,45 @@
+{{define "content"}}
+<div class="grid">
+  <section class="card">
+    <h2>Accounts</h2>
+    <div class="num">86</div>
+    <a class="btn " href="{{url "accounts"}}">Manage</a>
+  </section>
+  <section class="card">
+    <h2>Active games</h2>
+    <div class="num">7</div>
+    <a class="btn " href="{{url "games"}}">Manage</a>
+  </section>
+  <section class="card">
+    <h2>Storage</h2>
+    <div class="num">1.8 GB</div>
+    <a class="btn " href="{{url "storage"}}">Manage</a>
+  </section>
+</div>
+<section class="card">
+  <h2>Recent activity</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Actor</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Game created</td>
+          <td>Admin</td>
+          <td>Nov 28</td>
+        </tr>
+        <tr>
+          <td>Invitation issued</td>
+          <td>GM</td>
+          <td>Nov 27</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}

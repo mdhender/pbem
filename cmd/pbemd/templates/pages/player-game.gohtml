@@ -1,0 +1,233 @@
+{{define "content"}}
+{{- if .Data.Player.Retired}}
+<section class="card">
+  <h2>{{.Data.Player.Game.Name}} <span class="tag warn">Retired · read only</span></h2>
+  <p>You are retired from this game and no longer receive new turn content. Your historical files remain available.</p>
+  {{- if .Data.Player.HistoricalPositions}}
+  <h3>Positions you previously controlled</h3>
+  <ul>
+    {{- range .Data.Player.HistoricalPositions}}
+    <li>{{.Label}} <span class="muted">({{when .AssignedAt}} – {{when .EndedAt}})</span></li>
+    {{- end}}
+  </ul>
+  {{- end}}
+  {{- if .Data.HistoricalOrders}}
+  <h3>Your historical orders</h3>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Turn</th>
+          <th>Position</th>
+          <th>File</th>
+          <th>Size</th>
+          <th>Uploaded</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.HistoricalOrders}}
+        <tr>
+          <td>Turn {{.TurnLabel}}</td>
+          <td>{{.PositionLabel}}</td>
+          <td>{{.File.OriginalName}}</td>
+          <td>{{bytes .File.SizeBytes}}</td>
+          <td>{{when .File.CreatedAt}}</td>
+          <td><a class="btn" href="/games/{{$.Data.Player.Game.ID}}/orders/{{.File.ID}}/download">Download</a></td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- end}}
+  {{- if .Data.HistoricalReports}}
+  <h3>Your historical reports</h3>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Turn</th>
+          <th>Scope</th>
+          <th>File</th>
+          <th>Size</th>
+          <th>Published</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.HistoricalReports}}
+        <tr>
+          <td>Turn {{.TurnLabel}}</td>
+          <td>{{.Report.RecipientLabel}}</td>
+          <td>{{.Report.OriginalName}}{{if gt .Report.Version 1}} <span class="muted">(v{{.Report.Version}})</span>{{end}}</td>
+          <td>{{bytes .Report.SizeBytes}}</td>
+          <td>{{when .Report.PublishedAt}}</td>
+          <td><a class="btn" href="/games/{{$.Data.Player.Game.ID}}/reports/{{.Report.ID}}/download">Download</a></td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- end}}
+  <div class="actions">
+    <a class="btn primary" href="/games/{{.Data.Player.Game.ID}}/history">View history</a>
+    <a class="btn" href="/games/{{.Data.Player.Game.ID}}/history/archive">Download complete history</a>
+    <a class="btn" href="/dashboard">Back to My Games</a>
+  </div>
+</section>
+{{- else}}
+<section class="card">
+  <h2>{{.Data.Player.Game.Name}}{{if not .Data.Player.Game.Active}} <span class="tag warn">Archived</span>{{end}}</h2>
+  {{- if .Data.Player.Positions}}
+  <p>Your {{if eq (len .Data.Player.Positions) 1}}position{{else}}positions{{end}}:
+    {{- range $i, $p := .Data.Player.Positions}}{{if $i}}, {{end}}<strong>{{$p.Label}}</strong>{{end}}.
+  </p>
+  {{- else}}
+  <p class="muted">You do not currently control a position in this game.</p>
+  {{- end}}
+  {{- if not .Data.Player.Game.Active}}
+  <p class="muted">This game is archived.</p>
+  {{- end}}
+</section>
+<section class="card">
+  {{- with .Data.CurrentTurn}}
+  <h2>Turn {{.Label}}
+    {{- if .IsOpen}}
+      {{- if .PastDeadline $.Data.Now}}
+        {{- if $.Data.Player.Game.AcceptLateOrders}} <span class="tag warn">Late orders accepted</span>{{else}} <span class="tag warn">Deadline passed</span>{{end}}
+      {{- else}} <span class="tag">Accepting orders</span>{{end}}
+    {{- else if .IsLocked}} <span class="tag warn">Locked</span>
+    {{- else if .IsPublished}} <span class="tag">Published</span>
+    {{- else if .IsArchived}} <span class="tag">Archived</span>
+    {{- end}}
+  </h2>
+  {{- if .IsOpen}}
+    {{- if .HasDeadline}}
+      {{- if .PastDeadline $.Data.Now}}
+        {{- if $.Data.Player.Game.AcceptLateOrders}}
+        <p>The deadline ({{when .DeadlineAt}}) has passed, and this game accepts late orders until the gamemaster locks the turn.</p>
+        {{- else}}
+        <p>The deadline ({{when .DeadlineAt}}) has passed. This game does not accept late orders.</p>
+        {{- end}}
+      {{- else}}
+      <p>Orders due {{when .DeadlineAt}}.</p>
+      {{- end}}
+    {{- else}}
+    <p>No deadline has been set for this turn.</p>
+    {{- end}}
+  {{- else if .IsLocked}}
+  <p>Orders were locked on {{when .LockedAt}} while the gamemaster processes this turn.</p>
+  {{- else if .IsPublished}}
+  <p>Results for this turn were published on {{when .PublishedAt}}.</p>
+  {{- else if .IsArchived}}
+  <p>This turn was archived on {{when .ArchivedAt}}.</p>
+  {{- end}}
+  {{- else}}
+  <h2>Current turn</h2>
+  <p class="muted">No turn is open yet.</p>
+  {{- end}}
+  <div class="actions"><a class="btn" href="/dashboard">Back to My Games</a></div>
+</section>
+
+{{- if and .Data.CurrentTurn .Data.PositionOrders}}
+  {{- range .Data.PositionOrders}}
+  <section class="card">
+    <h2>Your orders · {{.Position.Label}}
+      {{- if $.Data.CurrentTurn.IsOpen}}
+        {{- if .Files}} <span class="tag">Orders submitted</span>{{else}} <span class="tag warn">Awaiting orders</span>{{end}}
+      {{- else if $.Data.CurrentTurn.IsLocked}}
+        {{- if .Files}} <span class="tag warn">Locked</span>{{else}} <span class="tag warn">No orders submitted</span>{{end}}
+      {{- end}}
+    </h2>
+
+    {{- if $.Data.AcceptingOrders}}
+    <form method="post" action="/games/{{$.Data.Player.Game.ID}}/orders" enctype="multipart/form-data">
+      <input type="hidden" name="position_id" value="{{.Position.ID}}">
+      <input type="hidden" name="turn_id" value="{{$.Data.CurrentTurn.ID}}">
+      <div class="drop">
+        <strong>{{if .Files}}Upload or replace order files{{else}}Upload your order files{{end}}</strong>
+        <p class="muted">Select one or more files (up to {{bytes $.Data.MaxFileBytes}} each). Uploading a file with an existing name replaces the previous version.</p>
+        <input type="file" name="files" multiple required>
+        <div class="actions"><button class="primary" type="submit">Upload orders</button></div>
+      </div>
+    </form>
+    {{- end}}
+
+    {{- if .Files}}
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Size</th>
+            <th>Uploaded</th>
+            <th>SHA-256</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{- range .Files}}
+          <tr>
+            <td>{{.OriginalName}}{{if gt .Version 1}} <span class="muted">(v{{.Version}})</span>{{end}}</td>
+            <td>{{bytes .SizeBytes}}</td>
+            <td>{{when .CreatedAt}}</td>
+            <td><code title="{{.SHA256}}">{{.ShortSHA}}</code></td>
+            <td>
+              <a class="btn" href="/games/{{$.Data.Player.Game.ID}}/orders/{{.ID}}/download">Download</a>
+              {{- if $.Data.AcceptingOrders}}
+              <a class="btn danger" href="/games/{{$.Data.Player.Game.ID}}/orders/{{.ID}}/delete">Delete</a>
+              {{- end}}
+            </td>
+          </tr>
+          {{- end}}
+        </tbody>
+      </table>
+    </div>
+      {{- if $.Data.AcceptingOrders}}
+      <p class="notice">Your orders have been received. You can replace or delete them until the turn is locked.</p>
+      {{- else if $.Data.CurrentTurn.IsLocked}}
+      <p class="muted">Orders are frozen while the gamemaster processes this turn.</p>
+      {{- end}}
+    {{- else}}
+    <p class="muted">No orders submitted yet.</p>
+    {{- end}}
+  </section>
+  {{- end}}
+{{- end}}
+
+{{- with .Data.LatestReports}}
+<section class="card">
+  <h2>Latest reports · Turn {{.TurnLabel}}</h2>
+  <p class="muted">Published {{when .PublishedAt}}.</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Scope</th>
+          <th>Size</th>
+          <th>SHA-256</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Reports}}
+        <tr>
+          <td>{{.OriginalName}}{{if gt .Version 1}} <span class="muted">(v{{.Version}})</span>{{end}}</td>
+          <td>{{if .IsShared}}<span class="tag">Shared</span>{{else}}{{.RecipientLabel}}{{end}}</td>
+          <td>{{bytes .SizeBytes}}</td>
+          <td><code title="{{.SHA256}}">{{.ShortSHA}}</code></td>
+          <td><a class="btn" href="/games/{{$.Data.Player.Game.ID}}/reports/{{.ID}}/download">Download</a></td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/games/{{$.Data.Player.Game.ID}}/history/{{.TurnID}}/archive">Download turn archive</a>
+    <a class="btn" href="/games/{{$.Data.Player.Game.ID}}/history">View all turns</a>
+  </div>
+</section>
+{{- end}}
+{{- end}}
+{{end}}

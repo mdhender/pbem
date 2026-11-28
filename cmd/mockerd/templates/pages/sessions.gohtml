@@ -1,0 +1,29 @@
+{{define "content"}}
+<section class="card">
+  <h2>Your sessions</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Device</th>
+          <th>Last active</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Current browser</td>
+          <td>Now</td>
+          <td>Current session</td>
+        </tr>
+        <tr>
+          <td>Other browser</td>
+          <td>Nov 26</td>
+          <td><button data-demo type="button">Revoke</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <button data-demo type="button">Sign out other sessions</button>
+</section>
+{{end}}

@@ -1,0 +1,16 @@
+{{define "content"}}
+<section class="card">
+  <h2>Profile</h2>
+  <form method="post" action="/account" autocomplete="off">
+    <label for="display_name">Display name</label>
+    <input id="display_name" name="display_name" type="text" value="{{.Data.DisplayName}}" maxlength="80" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <label for="email">Email address</label>
+    <input id="email" type="email" value="{{.Account.Email}}" readonly autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other">
+    <div class="actions"><button class="primary">Save changes</button></div>
+  </form>
+</section>
+<section class="card">
+  <h2>Security</h2>
+  <a class="btn" href="/account/password">Change password</a><a class="btn" href="/account/sessions">Manage sessions</a>
+</section>
+{{end}}

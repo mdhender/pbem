@@ -1,0 +1,33 @@
+{{define "content"}}
+<section class="card">
+  <h2>Publish results for Turn {{.Data.Turn.Label}}</h2>
+  {{- if not .Data.Turn.IsLocked}}
+  <p class="muted">Only a locked turn can be published. This turn is currently {{.Data.Turn.StateLabel}}.</p>
+  <div class="actions"><a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}">Back to turn</a></div>
+  {{- else if not .Data.Game.Active}}
+  <p class="muted">This game is archived and cannot be changed.</p>
+  <div class="actions"><a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}">Back to turn</a></div>
+  {{- else}}
+  <p>Turn {{.Data.Turn.Label}} · {{.Data.Summary.StagedRecipients}} {{if eq .Data.Summary.StagedRecipients 1}}recipient{{else}}recipients{{end}} · {{.Data.Summary.StagedTotal}} staged {{if eq .Data.Summary.StagedTotal 1}}report{{else}}reports{{end}} ({{.Data.Summary.StagedPrivate}} private, {{.Data.Summary.StagedShared}} shared).</p>
+  <p>Publication is atomic: all staged reports are released together, and the turn moves to Published.</p>
+  <form method="post" action="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/publish" autocomplete="off">
+    {{- if not .Data.HasOpenTurn}}
+    <label class="check">
+      <input type="checkbox" name="open_next" value="1">
+      {{- if .Data.NextDraft}}
+      Open Turn {{.Data.NextDraft.Label}} (existing draft) after publication
+      {{- else}}
+      Create and open Turn {{.Data.NextSequence}} after publication
+      {{- end}}
+    </label>
+    {{- else}}
+    <p class="muted">Another turn is already open, so publishing will not open a new turn.</p>
+    {{- end}}
+    <div class="actions">
+      <button class="primary">Publish results</button>
+      <a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}">Cancel</a>
+    </div>
+  </form>
+  {{- end}}
+</section>
+{{end}}

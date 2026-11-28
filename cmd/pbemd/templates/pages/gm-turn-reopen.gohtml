@@ -1,0 +1,25 @@
+{{define "content"}}
+<section class="card">
+  <h2>Reopen Turn {{.Data.Turn.Label}}</h2>
+  {{- if not .Data.Turn.IsLocked}}
+  <p class="muted">Only a locked turn can be reopened. This turn is currently {{.Data.Turn.StateLabel}}.</p>
+  <div class="actions"><a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}">Back to turn</a></div>
+  {{- else if not .Data.Game.Active}}
+  <p class="muted">This game is archived and cannot be changed.</p>
+  <div class="actions"><a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}">Back to turn</a></div>
+  {{- else if .Data.HasOpenTurn}}
+  <p class="muted">Another turn is currently open for this game. Lock it before reopening Turn {{.Data.Turn.Label}}.</p>
+  <div class="actions"><a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}">Back to turn</a></div>
+  {{- else}}
+  <p>Reopening allows players to change their orders again. The reason you give below is recorded permanently in the audit log.</p>
+  <form method="post" action="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/reopen" autocomplete="off">
+    <label for="reason">Reason for reopening</label>
+    <textarea id="reason" name="reason" rows="3" maxlength="500" autocomplete="off" required autofocus>{{.Data.Reason}}</textarea>
+    <div class="actions">
+      <button class="primary">Reopen turn</button>
+      <a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}">Cancel</a>
+    </div>
+  </form>
+  {{- end}}
+</section>
+{{end}}

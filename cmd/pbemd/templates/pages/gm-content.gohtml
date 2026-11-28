@@ -1,0 +1,104 @@
+{{define "content"}}
+{{- if not .Data.GameActive}}
+<p class="notice">This game is archived. Game resources and working files are read-only.</p>
+{{- end}}
+<section class="card">
+  <h2>Shared resources <span class="tag">Visible to game members</span></h2>
+  <p class="muted">Rules, maps, order templates, and reference files shared across all turns.</p>
+  {{- if .Data.GameActive}}
+  <form method="post" action="/gm/{{.Data.GameID}}/content/resources" enctype="multipart/form-data">
+    <div class="drop">
+      <strong>Upload shared resources</strong>
+      <p class="muted">Up to {{bytes .Data.MaxFileBytes}} per file. Uploading an existing filename replaces the previous version.</p>
+      <input type="file" name="files" multiple required>
+      <div class="actions"><button class="primary" type="submit">Upload resources</button></div>
+    </div>
+  </form>
+  {{- end}}
+  {{- if .Data.Resources}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Size</th>
+          <th>Updated</th>
+          <th>SHA-256</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Resources}}
+        <tr>
+          <td>{{.OriginalName}}{{if gt .Version 1}} <span class="muted">(v{{.Version}})</span>{{end}}</td>
+          <td>{{bytes .SizeBytes}}</td>
+          <td>{{when .CreatedAt}}</td>
+          <td><code title="{{.SHA256}}">{{.ShortSHA}}</code></td>
+          <td>
+            <a class="btn" href="/gm/{{$.Data.GameID}}/files/{{.ID}}/download">Download</a>
+            {{- if $.Data.GameActive}}
+            <form method="post" action="/gm/{{$.Data.GameID}}/content/resources/{{.ID}}/delete">
+              <button class="danger" type="submit">Remove</button>
+            </form>
+            {{- end}}
+          </td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No shared resources uploaded yet.</p>
+  {{- end}}
+</section>
+
+<section class="card">
+  <h2>GM working files <span class="tag warn">Gamemasters only</span></h2>
+  <p class="muted">Private notes, scripts, and engine files visible only to gamemasters of this game.</p>
+  {{- if .Data.GameActive}}
+  <form method="post" action="/gm/{{.Data.GameID}}/content/working" enctype="multipart/form-data">
+    <div class="drop">
+      <strong>Upload private working files</strong>
+      <p class="muted">Up to {{bytes .Data.MaxFileBytes}} per file. Never visible to players or site administrators.</p>
+      <input type="file" name="files" multiple required>
+      <div class="actions"><button class="primary" type="submit">Upload working files</button></div>
+    </div>
+  </form>
+  {{- end}}
+  {{- if .Data.Working}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Size</th>
+          <th>Updated</th>
+          <th>SHA-256</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Working}}
+        <tr>
+          <td>{{.OriginalName}}{{if gt .Version 1}} <span class="muted">(v{{.Version}})</span>{{end}}</td>
+          <td>{{bytes .SizeBytes}}</td>
+          <td>{{when .CreatedAt}}</td>
+          <td><code title="{{.SHA256}}">{{.ShortSHA}}</code></td>
+          <td>
+            <a class="btn" href="/gm/{{$.Data.GameID}}/files/{{.ID}}/download">Download</a>
+            {{- if $.Data.GameActive}}
+            <form method="post" action="/gm/{{$.Data.GameID}}/content/working/{{.ID}}/delete">
+              <button class="danger" type="submit">Remove</button>
+            </form>
+            {{- end}}
+          </td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No GM working files uploaded yet.</p>
+  {{- end}}
+</section>
+{{end}}

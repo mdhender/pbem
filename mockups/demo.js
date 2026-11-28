@@ -1,0 +1,1 @@
+document.addEventListener('submit',e=>{e.preventDefault();alert('Mockup only — no data was saved.');});document.addEventListener('click',e=>{if(e.target.matches('button[data-demo]'))alert('Mockup only — no files or accounts were changed.');});

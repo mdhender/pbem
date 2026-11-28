@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Source for data-model.png. Regenerate with:
+     rsvg-convert -z 2 docs/data-model.svg -o docs/data-model.png -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="690" viewBox="0 0 1000 690"
+     font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+  <style>
+    .box   { fill: #f5f5f5; stroke: #b8b8b8; stroke-width: 2; }
+    .name  { font-size: 25px; font-weight: 700; fill: #111; text-anchor: middle; }
+    .what  { font-size: 19px; fill: #555; text-anchor: middle; }
+    .edge  { fill: none; stroke: #777; stroke-width: 2.5; stroke-linejoin: round; }
+    .maybe { stroke-dasharray: 7 6; }
+    .label { font-size: 17px; fill: #444; }
+    .note  { font-size: 15px; fill: #666; }
+  </style>
+
+  <rect width="1000" height="690" fill="#ffffff"/>
+
+  <!-- edges, drawn first so the boxes sit on top of their ends -->
+  <path class="edge" d="M630 57 H730"/>                 <!-- Account - Site Role -->
+  <path class="edge" d="M500 105 V200"/>                <!-- Account - Membership -->
+  <path class="edge" d="M630 232 H730"/>                <!-- Membership - Game -->
+  <path class="edge" d="M500 295 V390"/>                <!-- Membership - Position -->
+  <path class="edge" d="M630 420 H680 V268 H730"/>      <!-- Position - Game -->
+  <path class="edge" d="M860 295 V390"/>                <!-- Game - Turn -->
+  <path class="edge" d="M500 485 V627 H550"/>           <!-- Position - File -->
+  <path class="edge" d="M860 485 V627 H810"/>           <!-- Turn - File -->
+  <path class="edge maybe" d="M270 247 H370"/>          <!-- Invitation - Membership -->
+  <path class="edge maybe" d="M140 295 V437 H370"/>     <!-- Invitation - Position -->
+
+  <!-- edge labels -->
+  <text class="label" x="680" y="46" text-anchor="middle">has</text>
+  <text class="label" x="512" y="158">joins</text>
+  <text class="label" x="680" y="221" text-anchor="middle">belongs to</text>
+  <text class="label" x="512" y="340">controls,</text>
+  <text class="label" x="512" y="361">over time</text>
+  <text class="label" x="692" y="350">has</text>
+  <text class="label" x="872" y="348">has</text>
+  <text class="label" x="512" y="545">owns</text>
+  <text class="label" x="848" y="545" text-anchor="end">has</text>
+  <text class="label" x="320" y="236" text-anchor="middle">grants</text>
+  <text class="label" x="255" y="426" text-anchor="middle">names</text>
+
+  <!-- entities -->
+  <g>
+    <rect class="box" x="370" y="10" width="260" height="95" rx="12"/>
+    <text class="name" x="500" y="52">Account</text>
+    <text class="what" x="500" y="82">Site identity</text>
+  </g>
+  <g>
+    <rect class="box" x="730" y="10" width="260" height="95" rx="12"/>
+    <text class="name" x="860" y="52">Site Role</text>
+    <text class="what" x="860" y="82">Administrator</text>
+  </g>
+  <g>
+    <rect class="box" x="10" y="200" width="260" height="95" rx="12"/>
+    <text class="name" x="140" y="242">Invitation</text>
+    <text class="what" x="140" y="272">Token and scope</text>
+  </g>
+  <g>
+    <rect class="box" x="370" y="200" width="260" height="95" rx="12"/>
+    <text class="name" x="500" y="242">Membership</text>
+    <text class="what" x="500" y="272">GM or player</text>
+  </g>
+  <g>
+    <rect class="box" x="730" y="200" width="260" height="95" rx="12"/>
+    <text class="name" x="860" y="242">Game</text>
+    <text class="what" x="860" y="272">Game instance</text>
+  </g>
+  <g>
+    <rect class="box" x="370" y="390" width="260" height="95" rx="12"/>
+    <text class="name" x="500" y="432">Position</text>
+    <text class="what" x="500" y="462">Game identifier, e.g. 104</text>
+  </g>
+  <g>
+    <rect class="box" x="730" y="390" width="260" height="95" rx="12"/>
+    <text class="name" x="860" y="432">Turn</text>
+    <text class="what" x="860" y="462">State and deadline</text>
+  </g>
+  <g>
+    <rect class="box" x="550" y="580" width="260" height="95" rx="12"/>
+    <text class="name" x="680" y="622">File</text>
+    <text class="what" x="680" y="652">Type, metadata, SHA-256</text>
+  </g>
+
+  <!-- legend -->
+  <path class="edge maybe" d="M10 610 H60"/>
+  <text class="note" x="70" y="615">takes effect when the</text>
+  <text class="note" x="70" y="635">invitation is accepted</text>
+</svg>

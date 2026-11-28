@@ -1,0 +1,104 @@
+{{define "content"}}
+{{- if not .Data.Game.Active}}
+<p class="notice">This game is archived. Turns and settings are read-only.</p>
+{{- end}}
+{{- with .Data.CurrentTurn}}
+<section class="card">
+  <h2>Turn {{.Label}}
+    {{- if .IsOpen}}
+      {{- if .PastDeadline $.Data.Now}}
+        {{- if $.Data.Game.AcceptLateOrders}} <span class="tag warn">Open · late orders accepted</span>{{else}} <span class="tag warn">Open · deadline passed</span>{{end}}
+      {{- else}} <span class="tag">Accepting orders</span>{{end}}
+    {{- else if .IsLocked}} <span class="tag warn">Locked · processing</span>
+    {{- else if .IsDraft}} <span class="tag warn">Draft</span>
+    {{- else if .IsPublished}} <span class="tag">Published</span>
+    {{- else if .IsArchived}} <span class="tag">Archived</span>
+    {{- end}}
+  </h2>
+  {{- if .HasDeadline}}
+  <p>Deadline: {{when .DeadlineAt}}{{if $.Data.Game.AcceptLateOrders}} · Late orders accepted until locked{{else}} · Late orders not accepted{{end}}</p>
+  {{- else}}
+  <p class="muted">No deadline set.{{if $.Data.Game.AcceptLateOrders}} Late orders accepted until locked.{{end}}</p>
+  {{- end}}
+  <div class="grid">
+    <div>
+      <small>Expected</small>
+      <div class="num">{{$.Data.Summary.ExpectedPositions}}</div>
+    </div>
+    <div>
+      <small>Submitted</small>
+      <div class="num">{{$.Data.Summary.Submitted}}</div>
+    </div>
+    <div>
+      <small>Missing</small>
+      <div class="num">{{$.Data.Summary.Missing}}</div>
+    </div>
+  </div>
+  <div class="actions">
+    {{- if and $.Data.Game.Active .IsDraft}}
+    <form method="post" action="/gm/{{$.Data.Game.ID}}/turns/{{.ID}}/open"><button class="primary">Open turn</button></form>
+    {{- else if and $.Data.Game.Active .IsOpen}}
+    <a class="btn primary" href="/gm/{{$.Data.Game.ID}}/turns/{{.ID}}/lock">Lock turn</a>
+    <a class="btn" href="/gm/{{$.Data.Game.ID}}/turns/{{.ID}}/export">Export orders</a>
+    {{- else if and $.Data.Game.Active .IsLocked}}
+    <a class="btn primary" href="/gm/{{$.Data.Game.ID}}/turns/{{.ID}}/export">Export orders</a>
+    <a class="btn" href="/gm/{{$.Data.Game.ID}}/turns/{{.ID}}/import">Import reports</a>
+    <a class="btn" href="/gm/{{$.Data.Game.ID}}/turns/{{.ID}}/staged">Staged reports ({{$.Data.Summary.StagedTotal}})</a>
+    <a class="btn primary" href="/gm/{{$.Data.Game.ID}}/turns/{{.ID}}/publish">Publish results</a>
+    <a class="btn" href="/gm/{{$.Data.Game.ID}}/turns/{{.ID}}/reopen">Reopen turn</a>
+    {{- else if and $.Data.Game.Active .IsPublished}}
+    <a class="btn" href="/gm/{{$.Data.Game.ID}}/turns/{{.ID}}/export">Export orders</a>
+    <a class="btn primary" href="/gm/{{$.Data.Game.ID}}/turns/new">Create next turn</a>
+    <form method="post" action="/gm/{{$.Data.Game.ID}}/turns/{{.ID}}/archive"><button>Archive turn</button></form>
+    {{- else if and $.Data.Game.Active .IsArchived}}
+    <a class="btn" href="/gm/{{$.Data.Game.ID}}/turns/{{.ID}}/export">Export orders</a>
+    <a class="btn primary" href="/gm/{{$.Data.Game.ID}}/turns/new">Create next turn</a>
+    {{- end}}
+    <a class="btn" href="/gm/{{$.Data.Game.ID}}/turns/{{.ID}}">Turn details</a>
+    <a class="btn" href="/gm/{{$.Data.Game.ID}}/turns">All turns</a>
+  </div>
+</section>
+<section class="card">
+  <h2>Submissions</h2>
+  {{- if $.Data.Submissions}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Position</th>
+          <th>Player</th>
+          <th>Status</th>
+          <th>Files</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range $.Data.Submissions}}
+        <tr>
+          <td>{{.Label}}</td>
+          <td>{{.HolderName}} <span class="muted">({{.HolderEmail}})</span></td>
+          <td>{{if .Submitted}}<span class="tag">Submitted</span>{{else}}<span class="tag warn">Missing</span>{{end}}</td>
+          <td>{{.FileCount}} {{if eq .FileCount 1}}file{{else}}files{{end}}</td>
+          <td><a class="btn" href="/gm/{{$.Data.Game.ID}}/turns/{{$.Data.CurrentTurn.ID}}/positions/{{.PositionID}}">View files</a></td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No active positions are currently assigned to players. <a href="/gm/{{$.Data.Game.ID}}/players">Manage players and positions</a>.</p>
+  {{- end}}
+</section>
+{{- else}}
+<section class="card">
+  <h2>No turns yet</h2>
+  <p class="muted">Create your first turn to begin accepting player orders.</p>
+  {{- if .Data.Game.Active}}
+  <div class="actions">
+    <a class="btn primary" href="/gm/{{.Data.Game.ID}}/turns/new">Create turn</a>
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/players">Manage players</a>
+  </div>
+  {{- end}}
+</section>
+{{- end}}
+{{end}}

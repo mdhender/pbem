@@ -1,0 +1,102 @@
+{{define "content"}}
+{{- if not .Data.Game.Active}}
+<p class="notice">This game is archived. Positions and player memberships are read-only.</p>
+{{- end}}
+<section class="card">
+  <h2>Positions</h2>
+  {{- if .Data.Game.Active}}
+  <div class="actions">
+    <a class="btn primary" href="/gm/{{.Data.Game.ID}}/players/invite">Invite player</a>
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/positions/new">New position</a>
+  </div>
+  {{- end}}
+  {{- if .Data.Positions}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Position</th>
+          <th>Display name</th>
+          <th>Controlled by</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Positions}}
+        <tr>
+          <td><code>{{.Identifier}}</code></td>
+          <td>{{if .DisplayName}}{{.DisplayName}}{{else}}—{{end}}</td>
+          <td>
+            {{- if .Assigned}}
+            {{.HolderName}} <span class="muted">({{.HolderEmail}})</span>{{if .HolderSuspended}} <span class="tag warn">Suspended</span>{{end}}
+            {{- else if .PendingInviteEmail}}
+            <span class="tag warn">Invited</span> {{.PendingInviteEmail}}
+            {{- else}}
+            <span class="muted">Unassigned</span>
+            {{- end}}
+          </td>
+          <td>{{if .Active}}<span class="tag">Active</span>{{else}}<span class="tag warn">Retired</span>{{end}}</td>
+          <td>
+            <a class="btn" href="/gm/{{$.Data.Game.ID}}/positions/{{.ID}}">Manage</a>
+            {{- if and $.Data.Game.Active .Active (not .Assigned) (not .PendingInviteEmail)}}
+            <a class="btn" href="/gm/{{$.Data.Game.ID}}/players/invite?position={{.ID}}">Invite</a>
+            {{- end}}
+          </td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No positions yet. Invite a player or create a position to get started.</p>
+  {{- end}}
+</section>
+<section class="card">
+  <h2>Players</h2>
+  {{- if .Data.Players}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Player</th>
+          <th>Email</th>
+          <th>Current positions</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Players}}
+        <tr>
+          <td>{{.DisplayName}}{{if not .AccountActive}} <span class="tag warn">Account suspended</span>{{end}}</td>
+          <td>{{.Email}}</td>
+          <td>
+            {{- if .Positions}}
+            {{- range $i, $p := .Positions}}{{if $i}}, {{end}}{{$p}}{{end}}
+            {{- else}}
+            <span class="muted">None</span>
+            {{- end}}
+          </td>
+          <td>{{if .Active}}<span class="tag">Active</span>{{else}}<span class="tag warn">Retired</span>{{end}}</td>
+          <td>
+            {{- if $.Data.Game.Active}}
+            {{- if .Active}}
+            <form method="post" action="/gm/{{$.Data.Game.ID}}/players/{{.MembershipID}}/retire"><button>Retire</button></form>
+            {{- else}}
+            <form method="post" action="/gm/{{$.Data.Game.ID}}/players/{{.MembershipID}}/reactivate"><button>Reactivate</button></form>
+            {{- end}}
+            {{- else}}
+            —
+            {{- end}}
+          </td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No players have joined this game yet.</p>
+  {{- end}}
+</section>
+{{end}}

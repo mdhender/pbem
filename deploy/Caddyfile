@@ -1,0 +1,21 @@
+# Production Caddyfile for PBeM Exchange.
+#
+# Security note: Caddy MUST NEVER serve /var/lib/pbem/files or /var/lib/pbem/pbem.db
+# directly. Every file download passes through authorization checks in pbemd.
+
+pbem.pbbgaming.com {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    }
+
+    reverse_proxy 127.0.0.1:18443 {
+        # Preserve client IP for rate limiting (pbemd trusts X-Forwarded-For from loopback).
+        header_up X-Forwarded-For {remote_host}
+        transport http {
+            read_timeout 120s
+            write_timeout 120s
+        }
+    }
+}

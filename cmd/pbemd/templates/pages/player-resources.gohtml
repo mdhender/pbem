@@ -1,0 +1,35 @@
+{{define "content"}}
+<section class="card">
+  <h2>Rules and reference{{if .Data.Retired}} <span class="tag warn">Retired · read only</span>{{end}}</h2>
+  <p class="muted">Shared reference files provided by the gamemaster for {{.Data.GameName}}.</p>
+  {{- if .Data.Resources}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Size</th>
+          <th>Updated</th>
+          <th>SHA-256</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Resources}}
+        <tr>
+          <td>{{.OriginalName}}{{if gt .Version 1}} <span class="muted">(v{{.Version}})</span>{{end}}</td>
+          <td>{{bytes .SizeBytes}}</td>
+          <td>{{when .CreatedAt}}</td>
+          <td><code title="{{.SHA256}}">{{.ShortSHA}}</code></td>
+          <td><a class="btn" href="/games/{{$.Data.GameID}}/resources/{{.ID}}/download">Download</a></td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No shared resources have been uploaded for this game yet.</p>
+  {{- end}}
+  <div class="actions"><a class="btn" href="/games/{{.Data.GameID}}">Back to game</a></div>
+</section>
+{{end}}

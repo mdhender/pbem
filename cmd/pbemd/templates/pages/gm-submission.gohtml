@@ -1,0 +1,85 @@
+{{define "content"}}
+<section class="card">
+  <h2>{{.Data.PositionLabel}} · Turn {{.Data.TurnLabel}}</h2>
+  {{- if .Data.HolderName}}
+  <p>Controlled by <strong>{{.Data.HolderName}}</strong> <span class="muted">({{.Data.HolderEmail}})</span></p>
+  {{- else}}
+  <p class="muted">This position is currently unassigned.</p>
+  {{- end}}
+  <div class="actions">
+    <a class="btn" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}">Back to turn</a>
+    <a class="btn" href="/gm/{{.Data.GameID}}">Turn dashboard</a>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Current files</h2>
+  {{- if .Data.Current}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Size</th>
+          <th>Uploaded</th>
+          <th>Uploaded by</th>
+          <th>SHA-256</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Current}}
+        <tr>
+          <td>{{.OriginalName}}{{if gt .Version 1}} <span class="muted">(v{{.Version}})</span>{{end}}</td>
+          <td>{{bytes .SizeBytes}}</td>
+          <td>{{when .CreatedAt}}</td>
+          <td>{{.UploadedByName}}</td>
+          <td><code title="{{.SHA256}}">{{.ShortSHA}}</code></td>
+          <td>{{if .PresentAtLock}}<span class="tag">Present at lock</span>{{else}}<span class="tag">Active</span>{{end}}</td>
+          <td>{{if .Purged}}<span class="muted">Purged</span>{{else}}<a class="btn" href="/gm/{{$.Data.GameID}}/files/{{.ID}}/download">Download</a>{{end}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No active order files for this position on this turn.</p>
+  {{- end}}
+</section>
+
+{{- if .Data.Previous}}
+<section class="card">
+  <h2>Previous versions</h2>
+  <p class="muted">Replaced or deleted order files retained for audit history.</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Version</th>
+          <th>Size</th>
+          <th>Received</th>
+          <th>Removed</th>
+          <th>SHA-256</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Previous}}
+        <tr>
+          <td>{{.OriginalName}}</td>
+          <td>v{{.Version}}</td>
+          <td>{{bytes .SizeBytes}}</td>
+          <td>{{when .CreatedAt}}</td>
+          <td>{{when .DeletedAt}}</td>
+          <td><code title="{{.SHA256}}">{{.ShortSHA}}</code></td>
+          <td>{{if .Purged}}<span class="muted">Purged</span>{{else}}<a class="btn" href="/gm/{{$.Data.GameID}}/files/{{.ID}}/download">Download</a>{{end}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{- end}}
+{{end}}

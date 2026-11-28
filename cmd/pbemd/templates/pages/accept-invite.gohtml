@@ -1,0 +1,35 @@
+{{define "content"}}
+<section class="card">
+  {{- with .Data.Invitation}}
+  <h2>You have been invited to {{if .GameName}}{{.GameName}}{{else}}PBeM Exchange{{end}}</h2>
+  <p>Invitation for {{.Email}} · {{.Scope}}</p>
+  {{- end}}
+  <form method="post" action="/invitations/accept" autocomplete="off">
+    <input type="hidden" name="token" value="{{.Data.Token}}">
+    {{- if .Account}}
+    <p>You are signed in as {{.Account.DisplayName}} ({{.Account.Email}}). Accepting adds this invitation to that account.</p>
+    <div class="actions"><button class="primary">Accept as {{.Account.DisplayName}}</button></div>
+    {{- else if .Data.Invitation.AccountExists}}
+    <p>You already have an account. Enter its password to accept; no second account is created.</p>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required autofocus>
+    <div class="actions"><button class="primary">Accept invitation</button></div>
+    {{- else}}
+    <label for="display_name">Display name</label>
+    <input id="display_name" name="display_name" type="text" value="{{.Data.DisplayName}}" maxlength="80" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" minlength="8" maxlength="72" required>
+    <label for="confirm">Confirm password</label>
+    <input id="confirm" name="confirm" type="password" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" minlength="8" maxlength="72" required>
+    <div class="actions"><button class="primary">Accept invitation</button></div>
+    {{- end}}
+  </form>
+  {{- if not .Account}}
+  {{- if .Data.Invitation.AccountExists}}
+  <a class="btn" href="/password/reset">Forgot password?</a>
+  {{- else}}
+  <p class="muted">Already have an account under another email address? <a href="/login?next={{.Data.Self}}">Sign in first</a>, then open this link again.</p>
+  {{- end}}
+  {{- end}}
+</section>
+{{end}}

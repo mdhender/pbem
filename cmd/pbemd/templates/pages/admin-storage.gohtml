@@ -1,0 +1,96 @@
+{{define "content"}}
+<div class="grid">
+  <section class="card">
+    <h2>Total used</h2>
+    <div class="num">{{bytes .Data.Overview.TotalUsedBytes}}</div>
+    <p class="muted">{{bytes .Data.Overview.ActiveBytes}} active · {{bytes .Data.Overview.RetainedDeletedBytes}} retained deleted</p>
+  </section>
+  <section class="card">
+    <h2>Stored files</h2>
+    <div class="num">{{.Data.Overview.ActiveFiles}}</div>
+    <p class="muted">{{.Data.Overview.RetainedDeletedFiles}} soft-deleted files retained on disk</p>
+  </section>
+  <section class="card">
+    <h2>Eligible to purge</h2>
+    <div class="num">{{.Data.Overview.EligiblePurgeFiles}}</div>
+    <p class="muted">{{bytes .Data.Overview.EligiblePurgeBytes}} older than {{.Data.Overview.Settings.DeletedFileRetentionDays}} days</p>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Usage by game</h2>
+  {{- if .Data.Overview.Games}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Game</th>
+          <th>Active</th>
+          <th>Retained deleted</th>
+          <th>Total used</th>
+          <th>Quota</th>
+          <th>Usage</th>
+          <th>Override quota (MB)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Overview.Games}}
+        <tr>
+          <td><a href="/admin/games/{{.GameID}}">{{.GameName}}</a>{{if not .Active}} <span class="tag warn">Archived</span>{{end}}</td>
+          <td>{{bytes .ActiveBytes}} <span class="muted">({{.ActiveFiles}})</span></td>
+          <td>{{bytes .RetainedDeletedBytes}} <span class="muted">({{.RetainedDeletedFiles}})</span></td>
+          <td>{{bytes .TotalUsedBytes}}</td>
+          <td>{{bytes .EffectiveQuotaBytes}}{{if .UsesDefaultQuota}} <span class="muted">(default)</span>{{else}} <span class="muted">(custom)</span>{{end}}</td>
+          <td>
+            {{- if .OverQuota}}<span class="tag warn">{{.PercentUsed}}% · Full</span>
+            {{- else if .NearQuota}}<span class="tag warn">{{.PercentUsed}}%</span>
+            {{- else}}{{.PercentUsed}}%{{end}}
+          </td>
+          <td>
+            <form method="post" action="/admin/storage/games/{{.GameID}}/quota" autocomplete="off">
+              <input class="quota-input" name="quota_mb" type="number" min="1" max="1048576" value="{{if not .UsesDefaultQuota}}{{.CustomQuotaMB}}{{end}}" placeholder="Default ({{$.Data.Overview.Settings.DefaultGameQuotaMB}})" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" aria-label="Custom quota in MB for {{.GameName}}">
+              <button>Save</button>
+            </form>
+          </td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Leave a game's quota blank and save to return it to the site default.</p>
+  {{- else}}
+  <p class="muted">No games yet.</p>
+  {{- end}}
+</section>
+
+<section class="card">
+  <h2>Defaults</h2>
+  <form method="post" action="/admin/storage/defaults" autocomplete="off">
+    <label for="max_upload_mb">Maximum upload (MB)</label>
+    <input id="max_upload_mb" name="max_upload_mb" type="number" min="1" max="500" value="{{.Data.MaxUploadInput}}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <p class="muted">Maximum size of a single uploaded file (1 to 500 MB).</p>
+    <label for="default_game_quota_mb">Default game quota (MB)</label>
+    <input id="default_game_quota_mb" name="default_game_quota_mb" type="number" min="1" max="1048576" value="{{.Data.DefaultQuotaInput}}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <p class="muted">Applied to every game without a custom quota override (5120 MB = 5 GB).</p>
+    <label for="deleted_file_retention_days">Deleted-file retention (days)</label>
+    <input id="deleted_file_retention_days" name="deleted_file_retention_days" type="number" min="0" max="3650" value="{{.Data.RetentionDaysInput}}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <p class="muted">Soft-deleted files are kept on disk for at least this many days before becoming eligible for purging.</p>
+    <div class="actions"><button class="primary">Save changes</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Retention purge</h2>
+  <p>Purging removes disk contents for soft-deleted files older than <strong>{{.Data.Overview.Settings.DeletedFileRetentionDays}} days</strong> and cleans up expired report import staging files. Orders present at turn lock and published report versions are always preserved, and metadata rows remain in the database for audit history.</p>
+  {{- if gt .Data.Overview.EligiblePurgeFiles 0}}
+  <p><strong>{{.Data.Overview.EligiblePurgeFiles}}</strong> file(s) ({{bytes .Data.Overview.EligiblePurgeBytes}}) are currently eligible to be purged.</p>
+  {{- else}}
+  <p class="muted">No soft-deleted files are currently past the retention period.</p>
+  {{- end}}
+  <form method="post" action="/admin/storage/purge">
+    <div class="actions">
+      <button{{if gt .Data.Overview.EligiblePurgeFiles 0}} class="primary"{{end}}>Purge expired deleted files</button>
+    </div>
+  </form>
+</section>
+{{end}}

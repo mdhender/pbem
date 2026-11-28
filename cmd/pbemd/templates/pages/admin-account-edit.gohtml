@@ -1,0 +1,57 @@
+{{define "content"}}
+<section class="card">
+  <h2>Account details</h2>
+  <form method="post" action="/admin/accounts/{{.Data.Account.ID}}" autocomplete="off">
+    <label for="email">Email address</label>
+    <input id="email" name="email" type="email" value="{{.Data.Account.Email}}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <label for="display_name">Display name</label>
+    <input id="display_name" name="display_name" type="text" value="{{.Data.Account.DisplayName}}" maxlength="80" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="active"{{if eq .Data.Account.Status "active"}} selected{{end}}>Active</option>
+      <option value="suspended"{{if eq .Data.Account.Status "suspended"}} selected{{end}}{{if .Data.Self}} disabled{{end}}>Suspended</option>
+    </select>
+    {{- if .Data.Self}}
+    <p class="muted">You cannot suspend your own account.</p>
+    {{- else}}
+    <p class="muted">Suspending an account immediately ends all of its active sessions.</p>
+    {{- end}}
+    <div class="actions">
+      <button class="primary">Save changes</button>
+      <a class="btn" href="/admin/accounts">Back to accounts</a>
+    </div>
+  </form>
+  <div class="actions">
+    <a class="btn" href="/admin/accounts/{{.Data.Account.ID}}/reset">Initiate password reset</a>
+    <a class="btn" href="/admin/roles">Manage roles</a>
+  </div>
+</section>
+<section class="card">
+  <h2>Roles and memberships</h2>
+  <p>Site role: {{if .Data.Account.Admin}}<span class="tag">Administrator</span>{{else}}None{{end}}</p>
+  {{- if .Data.Memberships}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Game</th>
+          <th>Role</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Memberships}}
+        <tr>
+          <td><a href="/admin/games/{{.GameID}}">{{.GameName}}</a></td>
+          <td>{{if eq .Role "gamemaster"}}Gamemaster{{else}}Player{{end}}</td>
+          <td>{{if eq .Status "active"}}<span class="tag">Active</span>{{else}}<span class="tag warn">Retired</span>{{end}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">Not a member of any game.</p>
+  {{- end}}
+</section>
+{{end}}

@@ -1,0 +1,19 @@
+{{define "content"}}
+<section class="card">
+  <h2>Faction 104</h2>
+  <form method="post">
+    <label>Position identifier</label>
+    <input type="text" value="104">
+    <label>Display name</label>
+    <input type="text" value="Westmarch">
+    <label>Status</label>
+    <select>
+      <option>Active</option>
+      <option>Retired</option>
+      <option>Suspended</option>
+    </select>
+    <div class="actions"><button class="primary">Save changes</button></div>
+  </form>
+  <a class="btn " href="{{url "retired"}}">Preview retired experience</a>
+</section>
+{{end}}

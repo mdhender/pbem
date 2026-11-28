@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Page.Title}} | PBeM Exchange</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/mockup.js"></script>
+</head>
+<body>
+<header>
+  <strong><a href="{{url "index"}}">PBeM Exchange</a></strong>
+  {{- if .Page.Public}}
+  <span class="right"><a href="{{url "login"}}">Sign in</a></span>
+  {{- else}}
+  <a href="{{url "dashboard"}}">My Games</a>
+  <a href="{{url "gm"}}">GM preview</a>
+  <a href="{{url "admin"}}">Admin preview</a>
+  <span class="right"><a href="{{url "profile"}}">Account</a> · <a href="{{url "signed-out"}}">Sign out</a></span>
+  {{- end}}
+</header>
+<main>
+  <div class="crumb"><a href="{{url "index"}}">Mockup directory</a> / {{.Page.Section}}</div>
+  <h1>{{.Page.Title}}</h1>
+  {{- with .Tabs}}
+  <nav class="tabs">{{range .}}<a href="{{.Path}}">{{.Label}}</a>{{end}}</nav>
+  {{- end}}
+  {{- with .Notice}}
+  <p class="notice" role="status">{{.}}</p>
+  {{- end}}
+{{block "content" .}}{{end -}}
+</main>
+<footer>Static design prototype · Sample data only · <a href="{{url "index"}}">All pages</a></footer>
+</body>
+</html>

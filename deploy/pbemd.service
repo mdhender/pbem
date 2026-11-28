@@ -1,0 +1,41 @@
+# systemd service unit for pbemd (PBeM Exchange).
+# Install to /etc/systemd/system/pbemd.service, then run:
+#   systemctl daemon-reload
+#   systemctl enable --now pbemd
+
+[Unit]
+Description=PBeM Exchange file server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pbem
+Group=pbem
+WorkingDirectory=/var/lib/pbem
+EnvironmentFile=/etc/pbem/pbemd.env
+ExecStart=/usr/local/bin/pbemd -env production
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=15s
+
+# Filesystem & privilege hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6
+ReadWritePaths=/var/lib/pbem
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

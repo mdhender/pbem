@@ -1,0 +1,52 @@
+{{define "content"}}
+{{- if not .Data.GameActive}}
+<section class="card">
+  <h2>Import reports · Turn {{.Data.TurnLabel}}</h2>
+  <p class="muted">This game is archived and cannot be changed.</p>
+  <div class="actions"><a class="btn" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}">Back to turn</a></div>
+</section>
+{{- else if ne .Data.TurnState "locked"}}
+<section class="card">
+  <h2>Import reports · Turn {{.Data.TurnLabel}}</h2>
+  <p class="muted">Reports can only be staged while a turn is locked. Turn {{.Data.TurnLabel}} is currently {{.Data.TurnState}}.</p>
+  <div class="actions"><a class="btn" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}">Back to turn</a></div>
+</section>
+{{- else}}
+<section class="card">
+  <h2>Import report ZIP archive</h2>
+  <p>Upload a ZIP archive containing <code>reports/&lt;position-id&gt;/</code> folders for private reports and/or a <code>shared/</code> folder for files visible to all game members. The archive is validated and previewed before anything is staged.</p>
+  <form method="post" action="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}/import/zip" enctype="multipart/form-data">
+    <div class="drop">
+      <strong>Upload report ZIP archive</strong>
+      <p class="muted">Maximum archive size {{bytes .Data.MaxArchiveBytes}}; maximum {{bytes .Data.MaxFileBytes}} per file.</p>
+      <input type="file" name="archive" accept=".zip,application/zip" required>
+      <div class="actions"><button class="primary" type="submit">Validate and preview import</button></div>
+    </div>
+  </form>
+  <div class="actions">
+    <a class="btn" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}/staged">Staged reports ({{.Data.StagedCount}})</a>
+    <a class="btn" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}">Back to turn</a>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Stage individual report files</h2>
+  <p>Stage one or more files directly for a single position or for all game members. Staged files remain hidden from players until you publish the turn.</p>
+  <form method="post" action="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}/import/file" enctype="multipart/form-data">
+    <label for="position_id">Recipient</label>
+    <select id="position_id" name="position_id">
+      <option value="shared">All game members (shared report)</option>
+      {{- range .Data.ActivePositions}}
+      <option value="{{.ID}}">{{.Label}}</option>
+      {{- end}}
+    </select>
+    <div class="drop">
+      <strong>Select report files</strong>
+      <p class="muted">Up to {{bytes .Data.MaxFileBytes}} per file. Uploading an existing filename for the same recipient replaces the previously staged file.</p>
+      <input type="file" name="files" multiple required>
+      <div class="actions"><button class="primary" type="submit">Stage files</button></div>
+    </div>
+  </form>
+</section>
+{{- end}}
+{{end}}

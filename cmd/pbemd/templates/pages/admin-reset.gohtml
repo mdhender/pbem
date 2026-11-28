@@ -1,0 +1,18 @@
+{{define "content"}}
+<section class="card">
+  <h2>Send reset email</h2>
+  <p>A single-use link will be sent to <strong>{{.Data.Account.Email}}</strong> ({{.Data.Account.DisplayName}}). The current password remains valid until the reset is completed. Administrators cannot set or view passwords or reset tokens.</p>
+  {{- if not .Data.Account.Active}}
+  <p class="muted">This account is suspended. Reactivate it before sending a password reset link.</p>
+  {{- end}}
+  {{- if not .Data.MailEnabled}}
+  <p class="muted">Email is not configured in this environment.</p>
+  {{- end}}
+  <form method="post" action="/admin/accounts/{{.Data.Account.ID}}/reset">
+    <div class="actions">
+      <button class="primary">Send reset email</button>
+      <a class="btn" href="/admin/accounts/{{.Data.Account.ID}}">Cancel</a>
+    </div>
+  </form>
+</section>
+{{end}}

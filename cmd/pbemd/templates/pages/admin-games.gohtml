@@ -1,0 +1,36 @@
+{{define "content"}}
+<section class="card">
+  <h2>Game registry</h2>
+  <a class="btn primary" href="/admin/games/new">Create game</a>
+  {{- if .Data.Games}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Game</th>
+          <th>Slug</th>
+          <th>Gamemasters</th>
+          <th>Late orders</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Games}}
+        <tr>
+          <td>{{.Name}}</td>
+          <td><code>{{.Slug}}</code></td>
+          <td>{{.GamemasterCount}}</td>
+          <td>{{if .AcceptLateOrders}}Allowed{{else}}Not allowed{{end}}</td>
+          <td>{{if .Active}}<span class="tag">Active</span>{{else}}<span class="tag warn">Archived</span>{{end}}</td>
+          <td><a class="btn" href="/admin/games/{{.ID}}">Manage</a></td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p>No games yet.</p>
+  {{- end}}
+</section>
+{{end}}

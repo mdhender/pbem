@@ -1,0 +1,40 @@
+{{define "content"}}
+<section class="card">
+  <h2>Usage</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Game</th>
+          <th>Used</th>
+          <th>Quota</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Olympia — G4</td>
+          <td>1.2 GB</td>
+          <td>5 GB</td>
+        </tr>
+        <tr>
+          <td>T’Nyc — Alpha</td>
+          <td>600 MB</td>
+          <td>5 GB</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="card">
+  <h2>Defaults</h2>
+  <form method="post">
+    <label>Maximum upload (MB)</label>
+    <input type="number" value="25">
+    <label>Default game quota (MB)</label>
+    <input type="number" value="5120">
+    <label>Deleted-file retention (days)</label>
+    <input type="number" value="30">
+    <div class="actions"><button class="primary">Save changes</button></div>
+  </form>
+</section>
+{{end}}

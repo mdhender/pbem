@@ -1,0 +1,26 @@
+{{define "content"}}
+<p class="notice">Static prototype · Fictional sample data · All role views are accessible for review. No real authentication, upload, download or email occurs.</p>
+{{- range .Directory}}
+<section class="card">
+  <h2>{{.Name}}</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Page</th>
+          <th>Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Entries}}
+        <tr>
+          <td><a href="{{.Path}}">{{.Title}}</a></td>
+          <td>{{.Purpose}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{- end}}
+{{end}}

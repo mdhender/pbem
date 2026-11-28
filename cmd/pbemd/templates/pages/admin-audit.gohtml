@@ -1,0 +1,66 @@
+{{define "content"}}
+<section class="card">
+  <h2>Administrative and operational events</h2>
+  <form class="search" method="get" action="/admin/audit" autocomplete="off">
+    <input name="q" type="search" value="{{.Data.Query}}" placeholder="Filter by actor, game, or action" aria-label="Filter events" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other">
+    <select class="filter-select" name="action" aria-label="Filter by category">
+      <option value="">All categories</option>
+      {{- range .Data.ActionGroups}}
+      <option value="{{.Prefix}}"{{if eq $.Data.Action .Prefix}} selected{{end}}>{{.Label}}</option>
+      {{- end}}
+    </select>
+    <select class="filter-select" name="game" aria-label="Filter by game">
+      <option value="">All games</option>
+      {{- range .Data.Games}}
+      <option value="{{.ID}}"{{if eq $.Data.GameID .ID}} selected{{end}}>{{.Name}}</option>
+      {{- end}}
+    </select>
+    <button>Filter</button>
+    {{- if or .Data.Query .Data.Action .Data.GameID}}
+    <a class="btn" href="/admin/audit">Clear</a>
+    {{- end}}
+  </form>
+
+  <p class="muted">Showing {{len .Data.Page.Events}} of {{.Data.Page.Total}} event(s) (page {{.Data.Page.Page}}).</p>
+
+  {{- if .Data.Page.Events}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Time (UTC)</th>
+          <th>Actor</th>
+          <th>Event</th>
+          <th>Target</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Page.Events}}
+        <tr>
+          <td>{{when .OccurredAt}}</td>
+          <td>{{.Actor}}{{if .ActorEmail}} <span class="muted">({{.ActorEmail}})</span>{{end}}</td>
+          <td>{{.Label}}</td>
+          <td>{{.Target}}</td>
+          <td><code>{{.Action}}</code></td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p>No matching audit events.</p>
+  {{- end}}
+
+  <div class="actions">
+    {{- if .Data.PrevURL}}
+    <a class="btn" href="{{.Data.PrevURL}}">Previous page</a>
+    {{- end}}
+    {{- if .Data.NextURL}}
+    <a class="btn" href="{{.Data.NextURL}}">Next page</a>
+    {{- end}}
+    <a class="btn" href="{{.Data.ExportCSVURL}}">Export CSV</a>
+    <a class="btn" href="{{.Data.ExportJSONURL}}">Export JSON</a>
+  </div>
+</section>
+{{end}}

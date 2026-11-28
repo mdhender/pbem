@@ -1,0 +1,24 @@
+{{define "content"}}
+<div class="grid">
+  <section class="card">
+    <h2>Olympia — G4</h2>
+    <p>Player · Faction 104</p>
+    <span class="tag ">Orders submitted</span>
+    <p>Turn 17 · Due Dec 4, 18:00 UTC</p>
+    <a class="btn primary" href="{{url "player"}}">Open game</a>
+  </section>
+  <section class="card">
+    <h2>T’Nyc — Alpha</h2>
+    <p>Player · Colony 27</p>
+    <span class="tag warn">Awaiting orders</span>
+    <p>New report available</p>
+    <a class="btn " href="{{url "player"}}">Open sample game</a>
+  </section>
+  <section class="card">
+    <h2>Westmarch — Campaign I</h2>
+    <p>Gamemaster</p>
+    <p>18 of 24 submissions received</p>
+    <a class="btn " href="{{url "gm"}}">Manage game</a>
+  </section>
+</div>
+{{end}}

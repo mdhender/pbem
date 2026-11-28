@@ -1,0 +1,65 @@
+{{define "content"}}
+<p>Faction 104 · Free Lords of Westmarch</p>
+<section class="card">
+  <h2>Turn 17 <span class="tag ">Accepting orders</span></h2>
+  <p>Due Friday, December 4 at 18:00 UTC.</p>
+  <div class="drop">
+    <strong>Upload order files</strong>
+    <p class="muted">Drag files here or select from your computer.</p>
+    <input type="file" multiple>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Size</th>
+          <th>Uploaded</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>orders-17.txt</td>
+          <td>4.2 KB</td>
+          <td>Nov 28, 10:42 UTC</td>
+          <td><button data-demo type="button">Download</button><a class="btn " href="{{url "delete-file"}}">Delete</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="notice">Your orders have been received. You can replace or delete them until the turn is locked.</p>
+</section>
+<section class="card">
+  <h2>Latest reports · Turn 16</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Size</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>report-16.txt</td>
+          <td>28 KB</td>
+          <td><button data-demo type="button">Download</button></td>
+        </tr>
+        <tr>
+          <td>map-16.png</td>
+          <td>142 KB</td>
+          <td><button data-demo type="button">Download</button></td>
+        </tr>
+        <tr>
+          <td>newsletter.pdf</td>
+          <td>210 KB</td>
+          <td><button data-demo type="button">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <button data-demo type="button">Download all reports</button>
+</section>
+{{end}}

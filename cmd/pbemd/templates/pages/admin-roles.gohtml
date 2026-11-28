@@ -1,0 +1,81 @@
+{{define "content"}}
+<section class="card">
+  <h2>Site administrators</h2>
+  <p class="muted">Administrators manage accounts, games and roles. They do not automatically hold gamemaster privileges.</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Display name</th>
+          <th>Status</th>
+          <th>Granted</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Administrators}}
+        <tr>
+          <td>{{.Email}}</td>
+          <td>{{.DisplayName}}</td>
+          <td>{{if eq .Status "active"}}<span class="tag">Active</span>{{else}}<span class="tag warn">Suspended</span>{{end}}</td>
+          <td>{{when .GrantedAt}}</td>
+          <td>{{if eq .AccountID $.Data.CurrentID}}Current account{{else}}<form method="post" action="/admin/roles/administrators/revoke"><input type="hidden" name="account_id" value="{{.AccountID}}"><button>Revoke</button></form>{{end}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  <form method="post" action="/admin/roles/administrators/grant" autocomplete="off">
+    <label for="admin_email">Account email</label>
+    <input id="admin_email" name="email" type="email" value="{{.Data.AdminEmail}}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <div class="actions"><button class="primary">Grant administrator</button></div>
+  </form>
+</section>
+<section class="card">
+  <h2>Game gamemasters</h2>
+  {{- if .Data.Gamemasters}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Game</th>
+          <th>Email</th>
+          <th>Display name</th>
+          <th>Assigned</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Gamemasters}}
+        <tr>
+          <td><a href="/admin/games/{{.GameID}}">{{.GameName}}</a></td>
+          <td>{{.Email}}</td>
+          <td>{{.DisplayName}}</td>
+          <td>{{when .CreatedAt}}</td>
+          <td><form method="post" action="/admin/roles/gamemasters/revoke"><input type="hidden" name="membership_id" value="{{.MembershipID}}"><button>Revoke</button></form></td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No gamemasters assigned yet.</p>
+  {{- end}}
+  {{- if .Data.Games}}
+  <form method="post" action="/admin/roles/gamemasters/assign" autocomplete="off">
+    <label for="gm_email">Account email</label>
+    <input id="gm_email" name="email" type="email" value="{{.Data.GMEmail}}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <label for="game_id">Game</label>
+    <select id="game_id" name="game_id" required>
+      {{- range .Data.Games}}
+      <option value="{{.ID}}"{{if eq .ID $.Data.SelectedGameID}} selected{{end}}>{{.Name}}</option>
+      {{- end}}
+    </select>
+    <div class="actions"><button class="primary">Assign gamemaster</button></div>
+  </form>
+  {{- else}}
+  <p class="muted">Create an active game before assigning gamemasters.</p>
+  {{- end}}
+</section>
+{{end}}

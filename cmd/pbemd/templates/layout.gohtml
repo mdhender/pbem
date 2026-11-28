@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} | {{.SiteName}}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <strong><a href="/">{{.SiteName}}</a></strong>
+  {{- if .Account}}
+  <a href="/dashboard">My Games</a>
+  {{- if .Account.Admin}}
+  <a href="/admin">Administration</a>
+  {{- end}}
+  <span class="right"><a href="/account">{{.Account.DisplayName}}</a> · <form method="post" action="/logout"><button>Sign out</button></form></span>
+  {{- else}}
+  <span class="right"><a href="/login">Sign in</a></span>
+  {{- end}}
+</header>
+<main>
+  <h1>{{.Title}}</h1>
+  {{- with .Tabs}}
+  <nav class="tabs">{{range .}}<a href="{{.Path}}"{{if .Active}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>
+  {{- end}}
+  {{- with .Notice}}
+  <p class="notice" role="status">{{.}}</p>
+  {{- end}}
+  {{- with .Error}}
+  <p class="error" role="alert">{{.}}</p>
+  {{- end}}
+{{block "content" .}}{{end -}}
+</main>
+<footer>{{.SiteName}} {{.Version}}</footer>
+</body>
+</html>

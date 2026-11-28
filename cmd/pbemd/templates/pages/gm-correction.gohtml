@@ -1,0 +1,28 @@
+{{define "content"}}
+<section class="card">
+  <h2>Versioned replacement · Turn {{.Data.TurnLabel}}</h2>
+  {{- if not .Data.GameActive}}
+  <p class="muted">This game is archived and cannot be changed.</p>
+  <div class="actions"><a class="btn" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}">Back to turn</a></div>
+  {{- else if ne .Data.TurnState "published"}}
+  <p class="muted">Corrections can only be published while the turn is in Published state. This turn is currently {{.Data.TurnState}}.</p>
+  <div class="actions"><a class="btn" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}">Back to turn</a></div>
+  {{- else}}
+  <p>Replacing <strong>{{.Data.Report.OriginalName}}</strong> (currently v{{.Data.Report.Version}}, {{bytes .Data.Report.SizeBytes}}) for <strong>{{.Data.Report.RecipientLabel}}</strong>.</p>
+  <p class="muted">The previous version is retained in version history and the replacement will be published immediately as <code>{{.Data.Report.OriginalName}}</code>.</p>
+  <form method="post" action="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}/reports/{{.Data.Report.ID}}/correct" enctype="multipart/form-data">
+    <div class="drop">
+      <strong>Upload replacement file</strong>
+      <p class="muted">Maximum file size {{bytes .Data.MaxFileBytes}}.</p>
+      <input type="file" name="file" required>
+    </div>
+    <label for="reason">Reason for correction</label>
+    <textarea id="reason" name="reason" rows="3" maxlength="500" required>{{.Data.Reason}}</textarea>
+    <div class="actions">
+      <button class="primary" type="submit">Publish correction</button>
+      <a class="btn" href="/gm/{{.Data.GameID}}/turns/{{.Data.TurnID}}">Cancel</a>
+    </div>
+  </form>
+  {{- end}}
+</section>
+{{end}}

@@ -1,0 +1,54 @@
+{{define "content"}}
+<section class="card">
+  <h2>Shared resources</h2>
+  <div class="drop">
+    <strong>Upload resources</strong>
+    <p class="muted">Drag files here or select from your computer.</p>
+    <input type="file" multiple>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Visibility</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>rules.pdf</td>
+          <td>Members</td>
+          <td><button data-demo type="button">Replace</button><button data-demo type="button">Remove</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="card">
+  <h2>GM working files</h2>
+  <div class="drop">
+    <strong>Upload private working files</strong>
+    <p class="muted">Drag files here or select from your computer.</p>
+    <input type="file" multiple>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Visibility</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>notes.txt</td>
+          <td>Gamemasters</td>
+          <td><button data-demo type="button">Download</button><button data-demo type="button">Remove</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}

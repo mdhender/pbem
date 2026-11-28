@@ -1,0 +1,29 @@
+{{define "content"}}
+<section class="card">
+  <h2>Your sessions</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Device</th>
+          <th>Signed in</th>
+          <th>Last active</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Sessions}}
+        <tr>
+          <td>{{if .UserAgent}}{{.UserAgent}}{{else}}Unknown{{end}}</td>
+          <td>{{when .CreatedAt}}</td>
+          <td>{{if .Current}}Now{{else}}{{when .LastSeenAt}}{{end}}</td>
+          <td>{{if .Current}}Current session{{else}}<form method="post" action="/account/sessions/revoke"><input type="hidden" name="id" value="{{.ID}}"><button>Revoke</button></form>{{end}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  <form method="post" action="/account/sessions/revoke-others"><button>Sign out other sessions</button></form>
+  <a class="btn" href="/account">Back to account</a>
+</section>
+{{end}}

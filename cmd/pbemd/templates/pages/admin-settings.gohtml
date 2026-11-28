@@ -1,0 +1,51 @@
+{{define "content"}}
+<section class="card">
+  <h2>General</h2>
+  <form method="post" action="/admin/settings" autocomplete="off">
+    <label for="site_name">Site name</label>
+    <input id="site_name" name="site_name" type="text" maxlength="80" value="{{.Data.SiteName}}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <label for="invitation_lifetime_days">Default invitation lifetime (days)</label>
+    <input id="invitation_lifetime_days" name="invitation_lifetime_days" type="number" min="1" max="30" value="{{.Data.InvitationLifetimeDays}}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <p class="muted">Between 1 and 30 days. Applies by default to new site and game invitations.</p>
+    <label for="reset_lifetime_minutes">Password reset lifetime (minutes)</label>
+    <input id="reset_lifetime_minutes" name="reset_lifetime_minutes" type="number" min="5" max="1440" value="{{.Data.ResetLifetimeMinutes}}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <p class="muted">Between 5 and 1440 minutes (60 minutes = 1 hour).</p>
+    <div class="actions"><button class="primary">Save changes</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Transactional email</h2>
+  <p>Email is limited to invitations and password resets. Credentials and mail transport settings are configured outside this UI via environment variables.</p>
+  <div class="scroll">
+    <table>
+      <tbody>
+        <tr>
+          <th>Status</th>
+          <td>{{if .Data.Email.Enabled}}<span class="tag">Configured (Mailgun)</span>{{else}}<span class="tag warn">Disabled</span>{{end}}</td>
+        </tr>
+        <tr>
+          <th>Public URL</th>
+          <td><code>{{if .Data.PublicURL}}{{.Data.PublicURL}}{{else}}—{{end}}</code></td>
+        </tr>
+        <tr>
+          <th>Sending domain</th>
+          <td><code>{{if .Data.Email.Domain}}{{.Data.Email.Domain}}{{else}}—{{end}}</code></td>
+        </tr>
+        <tr>
+          <th>Sender address</th>
+          <td><code>{{if .Data.Email.From}}{{.Data.Email.From}}{{else}}—{{end}}</code></td>
+        </tr>
+        <tr>
+          <th>API endpoint</th>
+          <td><code>{{if .Data.Email.APIBase}}{{.Data.Email.APIBase}}{{else}}https://api.mailgun.net (US default){{end}}</code></td>
+        </tr>
+        <tr>
+          <th>Sandbox redirect</th>
+          <td>{{if .Data.Email.SandboxActive}}<span class="tag warn">Active (all mail redirected to sandbox address)</span>{{else}}Off{{end}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}

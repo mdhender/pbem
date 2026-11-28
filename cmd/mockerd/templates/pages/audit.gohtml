@@ -1,0 +1,40 @@
+{{define "content"}}
+<section class="card">
+  <h2>Administrative events</h2>
+  <label>Filter events</label>
+  <input type="text" value="">
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Time (UTC)</th>
+          <th>Actor</th>
+          <th>Event</th>
+          <th>Target</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Nov 28 15:00</td>
+          <td>Admin</td>
+          <td>Game created</td>
+          <td>Westmarch</td>
+        </tr>
+        <tr>
+          <td>Nov 28 14:30</td>
+          <td>Admin</td>
+          <td>Reset initiated</td>
+          <td>Account 42</td>
+        </tr>
+        <tr>
+          <td>Nov 27 18:00</td>
+          <td>GM</td>
+          <td>Turn published</td>
+          <td>Olympia / 16</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <button data-demo type="button">Export audit log</button>
+</section>
+{{end}}

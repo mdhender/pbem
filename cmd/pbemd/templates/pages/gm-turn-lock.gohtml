@@ -1,0 +1,19 @@
+{{define "content"}}
+<section class="card">
+  <h2>Freeze submissions for Turn {{.Data.Turn.Label}}</h2>
+  {{- if not .Data.Turn.IsOpen}}
+  <p class="muted">This turn is currently {{.Data.Turn.StateLabel}} and cannot be locked.</p>
+  <div class="actions"><a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}">Back to turn</a></div>
+  {{- else if not .Data.Game.Active}}
+  <p class="muted">This game is archived and cannot be changed.</p>
+  <div class="actions"><a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}">Back to turn</a></div>
+  {{- else}}
+  <p>{{.Data.Summary.Submitted}} of {{.Data.Summary.ExpectedPositions}} expected {{if eq .Data.Summary.ExpectedPositions 1}}position has{{else}}positions have{{end}} submitted ({{.Data.Summary.Missing}} missing).</p>
+  <p>Players will no longer be able to upload, replace, or delete orders. The set of orders present at lock is retained for auditing. You can reopen the turn later if needed.</p>
+  <div class="actions">
+    <form method="post" action="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/lock"><button class="primary">Confirm lock</button></form>
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}">Cancel</a>
+  </div>
+  {{- end}}
+</section>
+{{end}}

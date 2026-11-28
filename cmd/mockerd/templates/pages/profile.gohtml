@@ -1,0 +1,16 @@
+{{define "content"}}
+<section class="card">
+  <h2>Profile</h2>
+  <form method="post">
+    <label>Display name</label>
+    <input type="text" value="Morgan">
+    <label>Email address</label>
+    <input type="email" value="player@example.com">
+    <div class="actions"><button class="primary">Save changes</button></div>
+  </form>
+</section>
+<section class="card">
+  <h2>Security</h2>
+  <a class="btn " href="{{url "change-password"}}">Change password</a><a class="btn " href="{{url "sessions"}}">Manage sessions</a>
+</section>
+{{end}}

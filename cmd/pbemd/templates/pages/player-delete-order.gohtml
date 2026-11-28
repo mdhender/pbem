@@ -1,0 +1,13 @@
+{{define "content"}}
+<section class="card">
+  <h2>Remove {{.Data.File.OriginalName}}?</h2>
+  <p>Position <strong>{{.Data.PositionLabel}}</strong> · Turn {{.Data.TurnLabel}} ({{bytes .Data.File.SizeBytes}}, uploaded {{when .Data.File.CreatedAt}}).</p>
+  <p>This removes the file from your current submission.{{if .Data.IsLastFile}} If it is your last file, you will be marked as awaiting orders.{{end}}</p>
+  <div class="actions">
+    <form method="post" action="/games/{{.Data.GameID}}/orders/{{.Data.File.ID}}/delete">
+      <button class="danger" type="submit">Delete file</button>
+    </form>
+    <a class="btn" href="/games/{{.Data.GameID}}">Cancel</a>
+  </div>
+</section>
+{{end}}

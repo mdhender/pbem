@@ -1,0 +1,13 @@
+{{define "content"}}
+<section class="card">
+  <h2>Welcome back</h2>
+  <form method="post">
+    <label>Email address</label>
+    <input type="email" value="player@example.com">
+    <label>Password</label>
+    <input type="password" value="">
+    <div class="actions"><button class="primary">Sign in</button></div>
+  </form>
+  <a class="btn " href="{{url "reset"}}">Forgot password?</a><a class="btn " href="{{url "dashboard"}}">Preview signed-in page</a>
+</section>
+{{end}}

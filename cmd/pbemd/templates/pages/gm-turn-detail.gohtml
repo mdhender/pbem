@@ -1,0 +1,241 @@
+{{define "content"}}
+{{- if not .Data.Game.Active}}
+<p class="notice">This game is archived. Turns are read-only.</p>
+{{- end}}
+<section class="card">
+  <h2>Turn {{.Data.Turn.Label}} <span class="muted">(#{{.Data.Turn.Sequence}})</span>
+    {{- if .Data.Turn.IsOpen}}
+      {{- if .Data.Turn.PastDeadline .Data.Now}}
+        {{- if .Data.Game.AcceptLateOrders}} <span class="tag warn">Open · late orders accepted</span>{{else}} <span class="tag warn">Open · deadline passed</span>{{end}}
+      {{- else}} <span class="tag">Open</span>{{end}}
+    {{- else if .Data.Turn.IsLocked}} <span class="tag warn">Locked</span>
+    {{- else if .Data.Turn.IsDraft}} <span class="tag warn">Draft</span>
+    {{- else if .Data.Turn.IsPublished}} <span class="tag">Published</span>
+    {{- else if .Data.Turn.IsArchived}} <span class="tag">Archived</span>
+    {{- end}}
+  </h2>
+  <p class="muted">
+    Created {{when .Data.Turn.CreatedAt}}
+    {{- if not .Data.Turn.OpenedAt.IsZero}} · Opened {{when .Data.Turn.OpenedAt}}{{end}}
+    {{- if not .Data.Turn.LockedAt.IsZero}} · Locked {{when .Data.Turn.LockedAt}}{{end}}
+    {{- if not .Data.Turn.PublishedAt.IsZero}} · Published {{when .Data.Turn.PublishedAt}}{{end}}
+    {{- if not .Data.Turn.ArchivedAt.IsZero}} · Archived {{when .Data.Turn.ArchivedAt}}{{end}}
+  </p>
+
+  {{- if .Data.Turn.IsDraft}}
+  <p>Draft turns are visible only to gamemasters. Open this turn when you are ready for players to upload orders.</p>
+  {{- else if .Data.Turn.IsOpen}}
+  <p>This turn is open. Players may upload, replace, or delete their orders until you lock the turn.</p>
+  {{- else if .Data.Turn.IsLocked}}
+  <p>Orders are frozen while you process this turn. You can publish the results when ready, or reopen the turn if an adjustment is needed.</p>
+  {{- else if .Data.Turn.IsPublished}}
+  <p>Results for this turn have been published. Locked orders and published reports are retained.</p>
+  {{- else if .Data.Turn.IsArchived}}
+  <p>This turn is archived as read-only history.</p>
+  {{- end}}
+
+  {{- if .Data.Game.Active}}
+  <div class="actions">
+    {{- if .Data.Turn.IsDraft}}
+      {{- if .Data.HasOpenTurn}}
+      <p class="muted">Another turn is currently open. Lock it before opening this turn.</p>
+      {{- else}}
+      <form method="post" action="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/open"><button class="primary">Open turn</button></form>
+      {{- end}}
+    {{- else if .Data.Turn.IsOpen}}
+    <a class="btn primary" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/lock">Lock turn</a>
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/export">Export orders</a>
+    {{- else if .Data.Turn.IsLocked}}
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/export">Export orders</a>
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/import">Import reports</a>
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/staged">Staged reports ({{.Data.Summary.StagedTotal}})</a>
+    <a class="btn primary" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/publish">Publish results</a>
+      {{- if not .Data.HasOpenTurn}}
+      <a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/reopen">Reopen turn</a>
+      {{- else}}
+      <span class="muted">Another turn is currently open, so this turn cannot be reopened.</span>
+      {{- end}}
+    {{- else if .Data.Turn.IsPublished}}
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/download">Download turn archive</a>
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/export">Export locked orders</a>
+    <form method="post" action="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/archive"><button>Archive turn</button></form>
+    <a class="btn primary" href="/gm/{{.Data.Game.ID}}/turns/new">Create next turn</a>
+    {{- else if .Data.Turn.IsArchived}}
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/download">Download turn archive</a>
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}/export">Export locked orders</a>
+    <a class="btn primary" href="/gm/{{.Data.Game.ID}}/turns/new">Create next turn</a>
+    {{- end}}
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/turns">Back to turns</a>
+  </div>
+  {{- else}}
+  <div class="actions">
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/turns">Back to turns</a>
+  </div>
+  {{- end}}
+</section>
+
+{{- if and .Data.Game.Active .Data.Turn.Editable}}
+<section class="card">
+  <h2>Turn settings</h2>
+  <form method="post" action="/gm/{{.Data.Game.ID}}/turns/{{.Data.Turn.ID}}" autocomplete="off">
+    <label for="label">Turn label</label>
+    <input id="label" name="label" type="text" value="{{.Data.LabelInput}}" maxlength="64" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <label for="deadline">Deadline (UTC, optional)</label>
+    <input id="deadline" name="deadline" type="datetime-local" value="{{.Data.DeadlineInput}}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other">
+    <p class="muted">Leave blank for no deadline. Late orders are currently {{if .Data.Game.AcceptLateOrders}}accepted{{else}}not accepted{{end}} in <a href="/gm/{{.Data.Game.ID}}/settings">Settings</a>.</p>
+    <div class="actions"><button class="primary">Save changes</button></div>
+  </form>
+</section>
+{{- else}}
+<section class="card">
+  <h2>Turn settings</h2>
+  <p>Deadline: {{when .Data.Turn.DeadlineAt}}</p>
+</section>
+{{- end}}
+
+<section class="card">
+  <h2>Submissions</h2>
+  <div class="grid">
+    <div>
+      <small>Expected</small>
+      <div class="num">{{.Data.Summary.ExpectedPositions}}</div>
+    </div>
+    <div>
+      <small>Submitted</small>
+      <div class="num">{{.Data.Summary.Submitted}}</div>
+    </div>
+    <div>
+      <small>Missing</small>
+      <div class="num">{{.Data.Summary.Missing}}</div>
+    </div>
+  </div>
+  {{- if .Data.Submissions}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Position</th>
+          <th>Player</th>
+          <th>Status</th>
+          <th>Files</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Submissions}}
+        <tr>
+          <td>{{.Label}}</td>
+          <td>{{.HolderName}} <span class="muted">({{.HolderEmail}})</span></td>
+          <td>{{if .Submitted}}<span class="tag">Submitted</span>{{else}}<span class="tag warn">Missing</span>{{end}}</td>
+          <td>{{.FileCount}} {{if eq .FileCount 1}}file{{else}}files{{end}}</td>
+          <td><a class="btn" href="/gm/{{$.Data.Game.ID}}/turns/{{$.Data.Turn.ID}}/positions/{{.PositionID}}">View files</a></td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No active positions are currently assigned to players.</p>
+  {{- end}}
+</section>
+
+{{- if or .Data.Turn.IsPublished .Data.Turn.IsArchived}}
+<section class="card">
+  <h2>Published reports</h2>
+  {{- if .Data.Reports.Current}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Recipient</th>
+          <th>File</th>
+          <th>Size</th>
+          <th>Published</th>
+          <th>SHA-256</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Reports.Current}}
+        <tr>
+          <td>{{.RecipientLabel}}</td>
+          <td>{{.OriginalName}}{{if gt .Version 1}} <span class="muted">(v{{.Version}})</span>{{end}}{{if .CorrectionReason}} <span class="muted">· {{.CorrectionReason}}</span>{{end}}</td>
+          <td>{{bytes .SizeBytes}}</td>
+          <td>{{when .PublishedAt}}</td>
+          <td><code title="{{.SHA256}}">{{.ShortSHA}}</code></td>
+          <td>
+            <a class="btn" href="/gm/{{$.Data.Game.ID}}/files/{{.ID}}/download">Download</a>
+            {{- if and $.Data.Game.Active $.Data.Turn.IsPublished}}
+            <a class="btn" href="/gm/{{$.Data.Game.ID}}/turns/{{$.Data.Turn.ID}}/reports/{{.ID}}/correct">Correct</a>
+            {{- end}}
+          </td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No reports were published for this turn.</p>
+  {{- end}}
+</section>
+
+{{- if .Data.Reports.Superseded}}
+<section class="card">
+  <h2>Superseded report versions</h2>
+  <p class="muted">Earlier published versions replaced by a correction.</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Recipient</th>
+          <th>File</th>
+          <th>Version</th>
+          <th>Published</th>
+          <th>Superseded</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Reports.Superseded}}
+        <tr>
+          <td>{{.RecipientLabel}}</td>
+          <td>{{.OriginalName}}</td>
+          <td>v{{.Version}}</td>
+          <td>{{when .PublishedAt}}</td>
+          <td>{{when .DeletedAt}}</td>
+          <td><a class="btn" href="/gm/{{$.Data.Game.ID}}/files/{{.ID}}/download">Download</a></td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{- end}}
+{{- end}}
+
+{{- if .Data.ReopenEvents}}
+<section class="card">
+  <h2>Reopen audit history</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>When (UTC)</th>
+          <th>Gamemaster</th>
+          <th>Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.ReopenEvents}}
+        <tr>
+          <td>{{when .OccurredAt}}</td>
+          <td>{{if .ActorName}}{{.ActorName}}{{else}}System{{end}}</td>
+          <td>{{.Reason}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{- end}}
+{{end}}

@@ -1,0 +1,14 @@
+*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#233044;font:15px/1.55 system-ui,sans-serif}a{color:#275b89;text-decoration:none}a:hover{text-decoration:underline}header{background:#183044;color:white;padding:18px 5%;display:flex;align-items:center;gap:24px;flex-wrap:wrap}header a{color:white}header strong{font-size:20px}header .right{margin-left:auto}main{max-width:1100px;margin:32px auto;padding:0 22px}h1{font-size:30px;margin:8px 0}h2{font-size:19px;margin:0 0 14px}h3{font-size:16px}p{margin:8px 0 16px}.muted,small{color:#637184}.crumb{font-size:13px;color:#637184}.card{background:white;border:1px solid #dce2e8;border-radius:10px;padding:22px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.grid .card{margin:0}.btn,button{display:inline-block;border:1px solid #c7d1da;border-radius:6px;padding:9px 14px;background:white;color:#24445e;font:inherit;cursor:pointer;margin:3px 6px 3px 0}.primary{background:#285d79;color:white;border-color:#285d79}.danger{color:#a33}.tag{display:inline-block;background:#e5f2e9;color:#23613b;border-radius:5px;padding:3px 8px;font-size:12px}.warn{background:#fff0d8;color:#865714}.num{font-size:32px;font-weight:650}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:12px 8px;border-bottom:1px solid #e4e8ec}th{font-size:12px;text-transform:uppercase;color:#637184}label{display:block;font-weight:600;margin:12px 0 4px}input,select,textarea{width:100%;max-width:550px;border:1px solid #c7d1da;border-radius:6px;padding:10px;font:inherit;background:white}input[type=checkbox]{width:auto}.drop{border:2px dashed #b5c5d1;border-radius:9px;padding:30px;text-align:center;background:#f8fafc}.notice{background:#eaf2f8;padding:12px 16px;border-radius:6px}.tabs{display:flex;gap:18px;flex-wrap:wrap;border-bottom:1px solid #dce2e8;padding:12px 0}.tabs a{font-weight:600}.actions{margin-top:16px}footer{max-width:1100px;margin:30px auto;padding:0 22px;color:#637184;font-size:12px}.scroll{overflow-x:auto} @media(max-width:600px){header{gap:12px}main{margin-top:20px}.card{padding:15px}td,th{padding:8px 5px}}
+/* pbemd additions to the mockup stylesheet */
+header form{display:inline;margin:0}
+header button{background:none;border:0;color:white;padding:0;margin:0;font:inherit;cursor:pointer}
+header button:hover{text-decoration:underline}
+.error{background:#fbeaea;color:#8a2020;padding:12px 16px;border-radius:6px}
+td form,.actions form{display:inline;margin:0}
+input[readonly]{background:#f8fafc;font-family:ui-monospace,monospace;font-size:13px;max-width:100%}
+.check{font-weight:400}
+.tabs a[aria-current="page"]{color:#183044;text-decoration:underline;text-underline-offset:6px}
+.search{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.search input{max-width:340px}
+.filter-select{max-width:220px}
+.quota-input{max-width:130px}

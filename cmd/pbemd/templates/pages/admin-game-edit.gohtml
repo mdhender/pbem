@@ -1,0 +1,56 @@
+{{define "content"}}
+<section class="card">
+  <h2>{{if .Data.New}}New game{{else}}Game details{{end}}</h2>
+  <form method="post" action="{{if .Data.New}}/admin/games/new{{else}}/admin/games/{{.Data.Game.ID}}{{end}}" autocomplete="off">
+    <label for="name">Game name</label>
+    <input id="name" name="name" type="text" value="{{.Data.Game.Name}}" maxlength="100" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required autofocus>
+    <label for="slug">Game slug</label>
+    <input id="slug" name="slug" type="text" value="{{.Data.Game.Slug}}" maxlength="64" placeholder="e.g. olympia-g4" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <p class="muted">Lowercase letters, digits and hyphens only. Used as the prefix for turn archive files.</p>
+    <label class="check"><input type="checkbox" name="accept_late_orders" value="1"{{if .Data.Game.AcceptLateOrders}} checked{{end}}> Accept late orders after the turn deadline (until the turn is locked)</label>
+    {{- if not .Data.New}}
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="active"{{if eq .Data.Game.Status "active"}} selected{{end}}>Active</option>
+      <option value="archived"{{if eq .Data.Game.Status "archived"}} selected{{end}}>Archived</option>
+    </select>
+    {{- end}}
+    <div class="actions">
+      <button class="primary">{{if .Data.New}}Create game{{else}}Save changes{{end}}</button>
+      <a class="btn" href="/admin/games">Back to games</a>
+    </div>
+  </form>
+</section>
+{{- if not .Data.New}}
+<section class="card">
+  <h2>Gamemasters</h2>
+  {{- if .Data.Gamemasters}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Display name</th>
+          <th>Email</th>
+          <th>Assigned</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Gamemasters}}
+        <tr>
+          <td>{{.DisplayName}}</td>
+          <td>{{.Email}}</td>
+          <td>{{when .CreatedAt}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No gamemasters assigned yet.</p>
+  {{- end}}
+  <div class="actions">
+    <a class="btn" href="/admin/roles?game={{.Data.Game.ID}}">Assign gamemaster</a>
+  </div>
+</section>
+{{- end}}
+{{end}}

@@ -1,0 +1,96 @@
+{{define "content"}}
+{{- if not .Data.Game.Active}}
+<p class="notice">This game is archived. Position settings and assignments are read-only.</p>
+{{- end}}
+<section class="card">
+  <h2>{{if .Data.New}}New position{{else}}Position {{.Data.Position.Identifier}}{{end}}</h2>
+  <form method="post" action="{{if .Data.New}}/gm/{{.Data.Game.ID}}/positions/new{{else}}/gm/{{.Data.Game.ID}}/positions/{{.Data.Position.ID}}{{end}}" autocomplete="off">
+    <label for="identifier">Position identifier</label>
+    <input id="identifier" name="identifier" type="text" value="{{.Data.Position.Identifier}}" maxlength="64" placeholder="e.g. 104" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required{{if not .Data.Game.Active}} disabled{{end}}{{if .Data.New}} autofocus{{end}}>
+    <p class="muted">Letters, digits, hyphens and underscores, starting with a letter or digit. Used as the folder name in order and report archives.</p>
+    <label for="display_name">Display name (optional)</label>
+    <input id="display_name" name="display_name" type="text" value="{{.Data.Position.DisplayName}}" maxlength="100" placeholder="e.g. The Free Lords of Westmarch" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other"{{if not .Data.Game.Active}} disabled{{end}}>
+    {{- if not .Data.New}}
+    <label for="status">Status</label>
+    <select id="status" name="status"{{if not .Data.Game.Active}} disabled{{end}}>
+      <option value="active"{{if eq .Data.Position.Status "active"}} selected{{end}}>Active</option>
+      <option value="retired"{{if eq .Data.Position.Status "retired"}} selected{{end}}>Retired</option>
+    </select>
+    {{- if .Data.Position.Active}}
+    <p class="muted">Retiring a position ends its current assignment and revokes any pending invitation for it.</p>
+    {{- end}}
+    {{- end}}
+    <div class="actions">
+      {{- if .Data.Game.Active}}
+      <button class="primary">{{if .Data.New}}Create position{{else}}Save changes{{end}}</button>
+      {{- end}}
+      <a class="btn" href="/gm/{{.Data.Game.ID}}/players">Back to players</a>
+    </div>
+  </form>
+</section>
+{{- if not .Data.New}}
+<section class="card">
+  <h2>Player control</h2>
+  {{- if .Data.Position.Assigned}}
+  <p>Currently controlled by <strong>{{.Data.Position.HolderName}}</strong> ({{.Data.Position.HolderEmail}}){{if .Data.Position.HolderSuspended}} <span class="tag warn">Account suspended</span>{{end}}.</p>
+  {{- else if .Data.Position.PendingInviteEmail}}
+  <p><span class="tag warn">Invitation pending</span> Sent to {{.Data.Position.PendingInviteEmail}}. Assigning an existing player will revoke the pending invitation.</p>
+  {{- else}}
+  <p class="muted">This position is currently unassigned.</p>
+  {{- end}}
+  {{- if and .Data.Game.Active .Data.Position.Active}}
+  {{- if or .Data.ActivePlayers .Data.Position.Assigned}}
+  <form method="post" action="/gm/{{.Data.Game.ID}}/positions/{{.Data.Position.ID}}/assign" autocomplete="off">
+    <label for="membership_id">Assign or transfer to</label>
+    <select id="membership_id" name="membership_id">
+      <option value="0"{{if not .Data.Position.Assigned}} selected{{end}}>Unassigned (no current player)</option>
+      {{- range .Data.ActivePlayers}}
+      <option value="{{.MembershipID}}"{{if eq .MembershipID $.Data.Position.HolderMembershipID}} selected{{end}}>{{.DisplayName}} ({{.Email}})</option>
+      {{- end}}
+    </select>
+    <p class="muted">Orders and private reports belong to the position and stay with it when control changes.</p>
+    <div class="actions"><button class="primary">Save assignment</button></div>
+  </form>
+  {{- end}}
+  {{- if and (not .Data.Position.Assigned) (not .Data.Position.PendingInviteEmail)}}
+  <div class="actions">
+    <a class="btn" href="/gm/{{.Data.Game.ID}}/players/invite?position={{.Data.Position.ID}}">Invite a player for this position</a>
+  </div>
+  {{- end}}
+  {{- else if not .Data.Position.Active}}
+  <p class="muted">Reactivate this position above before assigning a player to it.</p>
+  {{- end}}
+</section>
+<section class="card">
+  <h2>Assignment history</h2>
+  {{- if .Data.Assignments}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Player</th>
+          <th>Email</th>
+          <th>Assigned</th>
+          <th>Ended</th>
+          <th>Assigned by</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Assignments}}
+        <tr>
+          <td>{{.PlayerName}}</td>
+          <td>{{.PlayerEmail}}</td>
+          <td>{{when .AssignedAt}}</td>
+          <td>{{if .Current}}<span class="tag">Current</span>{{else}}{{when .EndedAt}}{{end}}</td>
+          <td>{{if .AssignedBy}}{{.AssignedBy}}{{else}}Invitation{{end}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">Nobody has controlled this position yet.</p>
+  {{- end}}
+</section>
+{{- end}}
+{{end}}

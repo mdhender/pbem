@@ -1,0 +1,99 @@
+{{define "content"}}
+<section class="card">
+  <h2>Turn {{.Data.TurnLabel}} · {{.Data.GameName}}
+    {{- if eq .Data.TurnState "archived"}} <span class="tag">Archived</span>{{else}} <span class="tag">Published</span>{{end}}
+  </h2>
+  <p class="muted">Published {{when .Data.PublishedAt}}.</p>
+  <div class="actions">
+    <a class="btn primary" href="/games/{{.Data.GameID}}/history/{{.Data.TurnID}}/archive">Download turn archive</a>
+    <a class="btn" href="/games/{{.Data.GameID}}/history">Back to turn history</a>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Submitted orders</h2>
+  {{- if .Data.Orders}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Position</th>
+          <th>File</th>
+          <th>Size</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Orders}}
+        <tr>
+          <td>{{.PositionLabel}}</td>
+          <td>{{.OriginalName}}{{if gt .Version 1}} <span class="muted">(v{{.Version}})</span>{{end}}</td>
+          <td>{{bytes .SizeBytes}}</td>
+          <td>{{if .PresentAtLock}}<span class="tag">Processed</span>{{else}}<span class="tag">Submitted</span>{{end}}</td>
+          <td>
+            <a class="btn" href="/games/{{$.Data.GameID}}/orders/{{.ID}}/download">Download</a>
+            {{- if .CanHide}}
+            <form method="post" action="/games/{{$.Data.GameID}}/history/{{$.Data.TurnID}}/files/{{.ID}}/hide">
+              <button type="submit">Hide</button>
+            </form>
+            {{- end}}
+          </td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No orders visible for this turn.</p>
+  {{- end}}
+</section>
+
+<section class="card">
+  <h2>Published reports</h2>
+  {{- if .Data.Reports}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Scope</th>
+          <th>Size</th>
+          <th>SHA-256</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Reports}}
+        <tr>
+          <td>{{.OriginalName}}{{if gt .Version 1}} <span class="muted">(v{{.Version}})</span>{{end}}</td>
+          <td>{{if .IsShared}}<span class="tag">Shared</span>{{else}}{{.RecipientLabel}}{{end}}</td>
+          <td>{{bytes .SizeBytes}}</td>
+          <td><code title="{{.SHA256}}">{{.ShortSHA}}</code></td>
+          <td>
+            <a class="btn" href="/games/{{$.Data.GameID}}/reports/{{.ID}}/download">Download</a>
+            {{- if .CanHide}}
+            <form method="post" action="/games/{{$.Data.GameID}}/history/{{$.Data.TurnID}}/files/{{.ID}}/hide">
+              <button type="submit">Hide</button>
+            </form>
+            {{- end}}
+          </td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No reports visible for this turn.</p>
+  {{- end}}
+</section>
+
+{{- if gt .Data.HiddenCount 0}}
+<section class="card">
+  <p class="muted">{{.Data.HiddenCount}} {{if eq .Data.HiddenCount 1}}file is{{else}}files are{{end}} hidden from your listing for this turn.</p>
+  <form method="post" action="/games/{{.Data.GameID}}/history/{{.Data.TurnID}}/unhide">
+    <button type="submit">Restore hidden files</button>
+  </form>
+</section>
+{{- end}}
+{{end}}

@@ -1,0 +1,63 @@
+{{define "content"}}
+{{- with .Data.Link}}
+<section class="card">
+  <h2>Invitation link</h2>
+  <p>Send this link to the player you invited. It is shown only once: it is not stored, and nobody can look it up later.</p>
+  <input type="text" value="{{.}}" readonly autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" aria-label="Invitation link">
+</section>
+{{- end}}
+{{- if .Data.Game.Active}}
+<section class="card">
+  <h2>Invite a player to {{.Data.Game.Name}}</h2>
+  <form method="post" action="/gm/{{.Data.Game.ID}}/players/invite" autocomplete="off">
+    <label for="email">Email address</label>
+    <input id="email" name="email" type="email" value="{{.Data.Email}}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required autofocus>
+    <label for="identifier">Position identifier</label>
+    <input id="identifier" name="identifier" type="text" value="{{.Data.Identifier}}" maxlength="64" placeholder="e.g. 104" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <p class="muted">Creates a new position or reuses an existing unassigned active position. Used in order and report archives.</p>
+    <label for="display_name">Position display name (optional)</label>
+    <input id="display_name" name="display_name" type="text" value="{{.Data.DisplayName}}" maxlength="100" placeholder="e.g. The Free Lords of Westmarch" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other">
+    <label for="days">Expires in days</label>
+    <input id="days" name="days" type="number" value="{{.Data.Days}}" min="1" max="30" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <label class="check"><input type="checkbox" name="send" value="1"{{if .Data.MailEnabled}} checked{{else}} disabled{{end}}> Email the invitation{{if not .Data.MailEnabled}} (email is not configured){{end}}</label>
+    <div class="actions">
+      <button class="primary">Create invitation</button>
+      <a class="btn" href="/gm/{{.Data.Game.ID}}/players">Back to players</a>
+    </div>
+  </form>
+</section>
+{{- else}}
+<p class="notice">This game is archived. New invitations cannot be created.</p>
+{{- end}}
+<section class="card">
+  <h2>Pending and recent invitations</h2>
+  {{- if .Data.Invitations}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Position</th>
+          <th>Status</th>
+          <th>Expires</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Invitations}}
+        <tr>
+          <td>{{.Email}}</td>
+          <td>{{.PositionLabel}}</td>
+          <td>{{.Status}}</td>
+          <td>{{when .ExpiresAt}}</td>
+          <td>{{if .Pending}}<form method="post" action="/gm/{{$.Data.Game.ID}}/invitations/revoke"><input type="hidden" name="id" value="{{.ID}}"><button>Revoke</button></form>{{else}}—{{end}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">No invitations for this game yet.</p>
+  {{- end}}
+</section>
+{{end}}

@@ -1,0 +1,25 @@
+{{define "content"}}
+<section class="card">
+  <h2>General</h2>
+  <form method="post">
+    <label>Site name</label>
+    <input type="text" value="PBeM Exchange">
+    <label>Invitation lifetime (days)</label>
+    <input type="number" value="7">
+    <label>Reset lifetime (minutes)</label>
+    <input type="number" value="60">
+    <div class="actions"><button class="primary">Save changes</button></div>
+  </form>
+</section>
+<section class="card">
+  <h2>Transactional email</h2>
+  <form method="post">
+    <label>Sender address</label>
+    <input type="email" value="exchange@example.com">
+    <label>SMTP host</label>
+    <input type="text" value="smtp.example.com">
+    <p class="muted">Email is limited to invitations and password resets. Credentials are configured outside this UI.</p>
+    <div class="actions"><button class="primary">Save changes</button></div>
+  </form>
+</section>
+{{end}}

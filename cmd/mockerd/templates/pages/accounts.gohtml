@@ -1,0 +1,36 @@
+{{define "content"}}
+<section class="card">
+  <h2>Site accounts</h2>
+  <a class="btn primary" href="{{url "account-invite"}}">Invite account</a>
+  <label>Search accounts</label>
+  <input type="text" value="">
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>player@example.com</td>
+          <td>Active</td>
+          <td><a class="btn " href="{{url "account-edit"}}">Manage</a></td>
+        </tr>
+        <tr>
+          <td>gm@example.com</td>
+          <td>Active</td>
+          <td><a class="btn " href="{{url "account-edit"}}">Manage</a></td>
+        </tr>
+        <tr>
+          <td>former@example.com</td>
+          <td>Suspended</td>
+          <td><a class="btn " href="{{url "account-edit"}}">Manage</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}

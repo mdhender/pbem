@@ -1,0 +1,18 @@
+{{define "content"}}
+<section class="card">
+  <h2>Game details</h2>
+  <form method="post">
+    <label>Game name</label>
+    <input type="text" value="Olympia — G4">
+    <label>Game slug</label>
+    <input type="text" value="olympia-g4">
+    <label>Status</label>
+    <select>
+      <option>Active</option>
+      <option>Archived</option>
+    </select>
+    <div class="actions"><button class="primary">Save changes</button></div>
+  </form>
+  <a class="btn " href="{{url "roles"}}">Assign gamemaster</a>
+</section>
+{{end}}

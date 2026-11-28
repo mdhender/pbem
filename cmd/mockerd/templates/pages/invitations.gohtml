@@ -1,0 +1,37 @@
+{{define "content"}}
+<section class="card">
+  <h2>Pending and recent invitations</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Scope</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>new@example.com</td>
+          <td>Olympia — G4</td>
+          <td>Pending</td>
+          <td><button data-demo type="button">Revoke</button><button data-demo type="button">Reissue</button></td>
+        </tr>
+        <tr>
+          <td>player@example.com</td>
+          <td>Site</td>
+          <td>Accepted</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>old@example.com</td>
+          <td>Site</td>
+          <td>Expired</td>
+          <td><button data-demo type="button">Reissue</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}
