@@ -90,6 +90,7 @@ var notices = map[string]string{
 	"storage-purged":           "Expired soft-deleted files have been purged from disk.",
 	"storage-nothing-to-purge": "No soft-deleted files were past the retention period.",
 	"site-settings-saved":      "Site settings have been saved.",
+	"token-revoked":            "The API token has been revoked.",
 }
 
 type tab struct {
@@ -230,6 +231,9 @@ func newServer(opts options) (*server, error) {
 	mux.HandleFunc("GET /account/sessions", s.account(s.sessions))
 	mux.HandleFunc("POST /account/sessions/revoke", s.account(s.revokeSession))
 	mux.HandleFunc("POST /account/sessions/revoke-others", s.account(s.revokeOtherSessions))
+	mux.HandleFunc("GET /account/tokens", s.account(s.apiTokens))
+	mux.HandleFunc("POST /account/tokens", s.account(s.createAPIToken))
+	mux.HandleFunc("POST /account/tokens/revoke", s.account(s.revokeAPIToken))
 
 	mux.HandleFunc("GET /admin", s.admin(s.adminOverview))
 	mux.HandleFunc("GET /admin/accounts", s.admin(s.adminAccounts))
@@ -250,6 +254,7 @@ func newServer(opts options) (*server, error) {
 	mux.HandleFunc("GET /admin/invitations", s.admin(s.invitations))
 	mux.HandleFunc("POST /admin/invitations", s.admin(s.createInvitation))
 	mux.HandleFunc("POST /admin/invitations/revoke", s.admin(s.revokeInvitation))
+	mux.HandleFunc("POST /admin/invitations/reissue", s.admin(s.reissueInvitation))
 	mux.HandleFunc("GET /admin/storage", s.admin(s.adminStorage))
 	mux.HandleFunc("POST /admin/storage/defaults", s.admin(s.adminStorageDefaults))
 	mux.HandleFunc("POST /admin/storage/games/{id}/quota", s.admin(s.adminGameQuota))
@@ -314,6 +319,7 @@ func newServer(opts options) (*server, error) {
 	mux.HandleFunc("GET /gm/{id}/players/invite", s.account(s.gmInviteForm))
 	mux.HandleFunc("POST /gm/{id}/players/invite", s.account(s.gmInviteCreate))
 	mux.HandleFunc("POST /gm/{id}/invitations/revoke", s.account(s.gmRevokeInvitation))
+	mux.HandleFunc("POST /gm/{id}/invitations/reissue", s.account(s.gmReissueInvitation))
 	mux.HandleFunc("GET /gm/{id}/positions/new", s.account(s.gmPositionNewForm))
 	mux.HandleFunc("POST /gm/{id}/positions/new", s.account(s.gmPositionCreate))
 	mux.HandleFunc("GET /gm/{id}/positions/{posID}", s.account(s.gmPositionForm))
@@ -321,6 +327,20 @@ func newServer(opts options) (*server, error) {
 	mux.HandleFunc("POST /gm/{id}/positions/{posID}/assign", s.account(s.gmPositionAssign))
 	mux.HandleFunc("POST /gm/{id}/players/{memberID}/retire", s.account(s.gmPlayerRetire))
 	mux.HandleFunc("POST /gm/{id}/players/{memberID}/reactivate", s.account(s.gmPlayerReactivate))
+
+	// Authenticated HTTP API v1 (Bearer API token only; never session cookies).
+	mux.HandleFunc("GET /api/v1/whoami", s.apiAuth(s.apiWhoAmI))
+	mux.HandleFunc("GET /api/v1/games", s.apiAuth(s.apiGames))
+	mux.HandleFunc("GET /api/v1/games/{game}/turns", s.apiAuth(s.apiTurns))
+	mux.HandleFunc("POST /api/v1/games/{game}/turns", s.apiAuth(s.apiTurnCreate))
+	mux.HandleFunc("GET /api/v1/games/{game}/turns/{turn}", s.apiAuth(s.apiTurnDetail))
+	mux.HandleFunc("POST /api/v1/games/{game}/turns/{turn}/open", s.apiAuth(s.apiTurnOpen))
+	mux.HandleFunc("POST /api/v1/games/{game}/turns/{turn}/lock", s.apiAuth(s.apiTurnLock))
+	mux.HandleFunc("POST /api/v1/games/{game}/turns/{turn}/reopen", s.apiAuth(s.apiTurnReopen))
+	mux.HandleFunc("GET /api/v1/games/{game}/turns/{turn}/orders.zip", s.apiAuth(s.apiExportOrders))
+	mux.HandleFunc("POST /api/v1/games/{game}/turns/{turn}/reports/import", s.apiAuth(s.apiImportReports))
+	mux.HandleFunc("POST /api/v1/games/{game}/turns/{turn}/publish", s.apiAuth(s.apiTurnPublish))
+	mux.HandleFunc("POST /api/v1/games/{game}/turns/{turn}/archive", s.apiAuth(s.apiTurnArchive))
 
 	mux.HandleFunc("/", s.notFound)
 
@@ -368,6 +388,11 @@ func (s *server) requestBodyLimit(r *http.Request) int64 {
 		}
 		return files.DefaultMaxFileBytes*files.DefaultMaxFilesPerUpload + (1 << 20)
 	case strings.HasPrefix(p, "/gm/") && strings.HasSuffix(p, "/import/zip"):
+		if s.fileSvc != nil {
+			return s.fileSvc.MaxArchiveRequestBytes()
+		}
+		return files.DefaultMaxArchiveBytes + (1 << 20)
+	case strings.HasPrefix(p, "/api/v1/games/") && strings.HasSuffix(p, "/reports/import"):
 		if s.fileSvc != nil {
 			return s.fileSvc.MaxArchiveRequestBytes()
 		}

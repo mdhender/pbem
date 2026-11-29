@@ -346,7 +346,7 @@ func (s *server) showGMInvitations(w http.ResponseWriter, r *http.Request, gameI
 	data.Invitations = invs
 	data.MailEnabled = s.mailEnabled
 	if data.Days == 0 {
-		data.Days = 7
+		data.Days = s.defaultInvitationDays(r.Context())
 	}
 	v.Data = data
 	v.Tabs = gmTabs(gameID, fmt.Sprintf("/gm/%d/players/invite", gameID))
@@ -359,7 +359,7 @@ func (s *server) gmInviteForm(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
-	data := gmInvitationsData{Days: 7}
+	data := gmInvitationsData{Days: s.defaultInvitationDays(r.Context())}
 	if rawPos := r.URL.Query().Get("position"); rawPos != "" {
 		if posID, err := strconv.ParseInt(rawPos, 10, 64); err == nil && posID > 0 {
 			if detail, err := s.memberSvc.PositionByID(r.Context(), signedIn(r).account.ID, gameID, posID); err == nil {
@@ -384,7 +384,7 @@ func (s *server) gmInviteCreate(w http.ResponseWriter, r *http.Request) {
 	again := func(msg string) {
 		d := days
 		if d < 1 || d > 30 {
-			d = 7
+			d = s.defaultInvitationDays(r.Context())
 		}
 		s.showGMInvitations(w, r, gameID, http.StatusUnprocessableEntity, view{
 			Error: msg,
@@ -448,4 +448,36 @@ func (s *server) gmRevokeInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, fmt.Sprintf("/gm/%d/players/invite?notice=invitation-revoked", gameID), http.StatusSeeOther)
+}
+
+func (s *server) gmReissueInvitation(w http.ResponseWriter, r *http.Request) {
+	gameID, ok := parsePathID(r)
+	if !ok {
+		s.notFound(w, r)
+		return
+	}
+	invID, err := strconv.ParseInt(r.PostFormValue("id"), 10, 64)
+	if err != nil || invID <= 0 {
+		s.fail(w, r, http.StatusBadRequest, "That invitation could not be found.")
+		return
+	}
+	link, err := s.memberSvc.ReissueInvitation(r.Context(), signedIn(r).account.ID, gameID, invID, s.mailEnabled)
+	if msg, known := userMessage(err); known {
+		s.showGMInvitations(w, r, gameID, http.StatusUnprocessableEntity, view{Error: msg})
+		return
+	}
+	if link == "" {
+		if s.gmFail(w, r, err) {
+			return
+		}
+	}
+	v := view{Notice: "Invitation reissued.", Data: gmInvitationsData{Link: link}}
+	if err != nil {
+		log.Printf("pbemd: gm reissue invitation email: %v", err)
+		v.Notice = ""
+		v.Error = "The invitation was reissued, but the email could not be sent. Pass the link on yourself."
+	} else if s.mailEnabled {
+		v.Notice = "Invitation reissued and emailed."
+	}
+	s.showGMInvitations(w, r, gameID, http.StatusOK, v)
 }

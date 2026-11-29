@@ -12,3 +12,7 @@ input[readonly]{background:#f8fafc;font-family:ui-monospace,monospace;font-size:
 .search input{max-width:340px}
 .filter-select{max-width:220px}
 .quota-input{max-width:130px}
+.drop.dragover{border-color:#285d79;background:#eaf2f8}
+.drop-list{margin:8px 0 0;font-size:13px}
+.copy-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.copy-row input{flex:1;min-width:240px}

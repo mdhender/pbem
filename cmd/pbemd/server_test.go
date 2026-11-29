@@ -1695,14 +1695,22 @@ func TestNoInlineStylesOrScripts(t *testing.T) {
 		t.Fatal(err)
 	}
 	paths = append(paths, "templates/layout.gohtml")
+	scriptTag := regexp.MustCompile(`<script\b([^>]*)>([\s\S]*?)</script>`)
 	for _, path := range paths {
 		raw, err := fs.ReadFile(assets, path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		text := strings.ToLower(string(raw))
-		if strings.Contains(text, " style=") || strings.Contains(text, "<style") || strings.Contains(text, "<script") {
-			t.Errorf("%s contains inline style or script forbidden by CSP", path)
+		text := string(raw)
+		lower := strings.ToLower(text)
+		if strings.Contains(lower, " style=") || strings.Contains(lower, "<style") {
+			t.Errorf("%s contains inline style forbidden by CSP", path)
+		}
+		for _, m := range scriptTag.FindAllStringSubmatch(lower, -1) {
+			attrs, body := m[1], strings.TrimSpace(m[2])
+			if body != "" || !strings.Contains(attrs, `src="/static/`) {
+				t.Errorf("%s contains inline or non-self script forbidden by CSP", path)
+			}
 		}
 	}
 }

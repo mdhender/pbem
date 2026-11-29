@@ -16,6 +16,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"net/mail"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -41,6 +42,10 @@ const (
 	ErrPositionTaken      = cerrs.Error("the position in this invitation is already controlled by another player")
 	ErrPositionRetired    = cerrs.Error("the position in this invitation has been retired")
 	ErrGameArchived       = cerrs.Error("the game in this invitation has been archived")
+	ErrInvitationAccepted = cerrs.Error("an accepted invitation cannot be reissued")
+	ErrTokenLabel         = cerrs.Error("a token label is required (at most 80 characters)")
+	ErrTokenScope         = cerrs.Error("you can only scope an API token to a game you gamemaster")
+	ErrInvalidDays        = cerrs.Error("expiration must be between 0 and 365 days")
 	ErrNotFound           = cerrs.Error("not found")
 )
 
@@ -230,7 +235,36 @@ type Membership struct {
 	SubmittedPositions    int       // gamemaster: active assigned positions with >= 1 order on current turn
 }
 
-// Memberships lists an account's games.
+// NeedsAttention reports whether this game currently requires action from the
+// user (missing orders on an open turn, or a locked turn awaiting GM processing).
+func (m Membership) NeedsAttention() bool {
+	if m.GameArchived || m.Retired {
+		return false
+	}
+	if m.Role == "player" && m.CurrentTurnState == "open" && len(m.Positions) > 0 && m.OrdersSubmitted < len(m.Positions) {
+		return true
+	}
+	if m.Role == "gamemaster" && m.CurrentTurnState == "locked" {
+		return true
+	}
+	return false
+}
+
+func (m Membership) dashboardPriority() int {
+	if m.GameArchived || m.Retired {
+		return 3
+	}
+	if m.NeedsAttention() {
+		return 0
+	}
+	if m.CurrentTurnState == "open" || m.CurrentTurnState == "locked" || m.CurrentTurnState == "draft" || m.LatestReportTurnLabel != "" {
+		return 1
+	}
+	return 2
+}
+
+// Memberships lists an account's games, ordered with games requiring attention
+// first and archived/retired games last.
 func (s *Service) Memberships(ctx context.Context, accountID int64) ([]Membership, error) {
 	var list []Membership
 	err := s.db.Do(ctx, func(conn *sqlite.Conn) error {
@@ -386,5 +420,20 @@ func (s *Service) Memberships(ctx context.Context, accountID int64) ([]Membershi
 		}
 		return nil
 	})
-	return list, err
+	if err != nil {
+		return nil, err
+	}
+	slices.SortStableFunc(list, func(a, b Membership) int {
+		if pa, pb := a.dashboardPriority(), b.dashboardPriority(); pa != pb {
+			if pa < pb {
+				return -1
+			}
+			return 1
+		}
+		if c := strings.Compare(strings.ToLower(a.GameName), strings.ToLower(b.GameName)); c != 0 {
+			return c
+		}
+		return strings.Compare(a.Role, b.Role)
+	})
+	return list, nil
 }

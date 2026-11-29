@@ -467,6 +467,7 @@ func AuditActionGroups() []AuditActionGroup {
 		{Prefix: "game.", Label: "Games"},
 		{Prefix: "role.", Label: "Roles"},
 		{Prefix: "invitation.", Label: "Invitations"},
+		{Prefix: "api_token.", Label: "API tokens"},
 		{Prefix: "password.", Label: "Passwords"},
 		{Prefix: "membership.", Label: "Memberships"},
 		{Prefix: "position.", Label: "Positions"},

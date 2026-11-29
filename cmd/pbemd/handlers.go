@@ -37,6 +37,7 @@ func userMessage(err error) (string, bool) {
 		auth.ErrInvalidCredentials, auth.ErrPasswordLength, auth.ErrWrongPassword, auth.ErrInvalidEmail,
 		auth.ErrDisplayName, auth.ErrAccountExists, auth.ErrAccountSuspended, auth.ErrTooManyResets,
 		auth.ErrPositionTaken, auth.ErrPositionRetired, auth.ErrGameArchived,
+		auth.ErrInvitationAccepted, auth.ErrTokenLabel, auth.ErrTokenScope, auth.ErrInvalidDays,
 		admin.ErrInvalidEmail, admin.ErrDisplayName, admin.ErrEmailTaken, admin.ErrInvalidStatus,
 		admin.ErrCannotSuspendSelf, admin.ErrCannotRevokeSelf, admin.ErrLastAdministrator,
 		admin.ErrAccountSuspended, admin.ErrAlreadyAdministrator, admin.ErrGameName,
@@ -46,6 +47,7 @@ func userMessage(err error) (string, bool) {
 		membership.ErrGameArchived, membership.ErrInvalidEmail, membership.ErrInvalidDays,
 		membership.ErrInvalidIdentifier, membership.ErrPositionName, membership.ErrIdentifierTaken,
 		membership.ErrPositionTaken, membership.ErrPositionRetired, membership.ErrInvitationPending,
+		membership.ErrInvitationAccepted,
 		membership.ErrInvalidStatus, membership.ErrPlayerRetired, membership.ErrAccountSuspended,
 		turns.ErrGameArchived, turns.ErrInvalidLabel, turns.ErrTurnAlreadyOpen,
 		turns.ErrInvalidTransition, turns.ErrTurnNotEditable,
@@ -355,6 +357,109 @@ func (s *server) revokeOtherSessions(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/account/sessions?notice=sessions-revoked", http.StatusSeeOther)
 }
 
+// ---- personal API tokens ----
+
+type tokensData struct {
+	Tokens []auth.APIToken
+	Games  []auth.ManagedGame
+	Secret string // newly created secret token; shown once
+	Label  string
+	GameID int64
+	Days   int
+}
+
+func (s *server) showAPITokens(w http.ResponseWriter, r *http.Request, status int, v view) {
+	ctx := r.Context()
+	acctID := signedIn(r).account.ID
+	tokens, err := s.auth.APITokens(ctx, acctID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	games, err := s.auth.ManagedGames(ctx, acctID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	data, _ := v.Data.(tokensData)
+	data.Tokens = tokens
+	data.Games = games
+	v.Data = data
+	s.render(w, r, status, "account-tokens", "API tokens", v)
+}
+
+func (s *server) apiTokens(w http.ResponseWriter, r *http.Request) {
+	s.showAPITokens(w, r, http.StatusOK, view{Data: tokensData{Days: 90}})
+}
+
+func (s *server) createAPIToken(w http.ResponseWriter, r *http.Request) {
+	label := r.PostFormValue("label")
+	var gameID int64
+	if raw := strings.TrimSpace(r.PostFormValue("game_id")); raw != "" {
+		id, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || id <= 0 {
+			s.showAPITokens(w, r, http.StatusUnprocessableEntity, view{
+				Error: "Choose a valid game scope.",
+				Data:  tokensData{Label: label, Days: 90},
+			})
+			return
+		}
+		gameID = id
+	}
+	days, err := strconv.Atoi(strings.TrimSpace(r.PostFormValue("days")))
+	if err != nil || days < 0 || days > 365 {
+		s.showAPITokens(w, r, http.StatusUnprocessableEntity, view{
+			Error: "Expiration must be between 0 and 365 days.",
+			Data:  tokensData{Label: label, GameID: gameID, Days: 90},
+		})
+		return
+	}
+
+	secret, _, err := s.auth.CreateAPIToken(r.Context(), auth.NewAPIToken{
+		AccountID: signedIn(r).account.ID,
+		GameID:    gameID,
+		Label:     label,
+		Days:      days,
+	})
+	if msg, ok := userMessage(err); ok {
+		s.showAPITokens(w, r, http.StatusUnprocessableEntity, view{
+			Error: msg,
+			Data:  tokensData{Label: label, GameID: gameID, Days: days},
+		})
+		return
+	}
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.showAPITokens(w, r, http.StatusOK, view{
+		Notice: "API token created. Copy it now — it will not be shown again.",
+		Data:   tokensData{Secret: secret, Days: 90},
+	})
+}
+
+func (s *server) revokeAPIToken(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PostFormValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		s.fail(w, r, http.StatusBadRequest, "That API token could not be found.")
+		return
+	}
+	if err := s.auth.RevokeAPIToken(r.Context(), signedIn(r).account.ID, id); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/account/tokens?notice=token-revoked", http.StatusSeeOther)
+}
+
+func (s *server) defaultInvitationDays(ctx context.Context) int {
+	if s.adminSvc != nil {
+		if ss, err := s.adminSvc.SiteSettings(ctx); err == nil && ss.InvitationLifetimeDays >= 1 && ss.InvitationLifetimeDays <= 30 {
+			return ss.InvitationLifetimeDays
+		}
+	}
+	return 7
+}
+
 // ---- administration ----
 
 type invitationsData struct {
@@ -375,12 +480,7 @@ func (s *server) showInvitations(w http.ResponseWriter, r *http.Request, status 
 		s.serverError(w, r, err)
 		return
 	}
-	defaultDays := 7
-	if s.adminSvc != nil {
-		if ss, err := s.adminSvc.SiteSettings(r.Context()); err == nil && ss.InvitationLifetimeDays > 0 {
-			defaultDays = ss.InvitationLifetimeDays
-		}
-	}
+	defaultDays := s.defaultInvitationDays(r.Context())
 	data := v.Data.(invitationsData)
 	data.Invitations, data.MailEnabled, data.DefaultDays = list, s.mailEnabled, defaultDays
 	v.Data = data
@@ -439,4 +539,34 @@ func (s *server) revokeInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/admin/invitations?notice=invitation-revoked", http.StatusSeeOther)
+}
+
+func (s *server) reissueInvitation(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PostFormValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		s.fail(w, r, http.StatusBadRequest, "That invitation could not be found.")
+		return
+	}
+	link, err := s.auth.ReissueInvitation(r.Context(), id, signedIn(r).account.ID, s.mailEnabled)
+	if errors.Is(err, auth.ErrNotFound) {
+		s.notFound(w, r)
+		return
+	}
+	if msg, ok := userMessage(err); ok {
+		s.showInvitations(w, r, http.StatusUnprocessableEntity, view{Error: msg, Data: invitationsData{}})
+		return
+	}
+	if link == "" {
+		s.serverError(w, r, err)
+		return
+	}
+	v := view{Notice: "Invitation reissued.", Data: invitationsData{Link: link}}
+	if err != nil {
+		log.Printf("pbemd: reissue invitation email: %v", err)
+		v.Notice = ""
+		v.Error = "The invitation was reissued, but the email could not be sent. Pass the link on yourself."
+	} else if s.mailEnabled {
+		v.Notice = "Invitation reissued and emailed."
+	}
+	s.showInvitations(w, r, http.StatusOK, v)
 }

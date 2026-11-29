@@ -199,6 +199,11 @@ func (s *Service) UpdateAccount(ctx context.Context, actorID int64, in UpdateAcc
 				return err
 			}
 			if err := store.Exec(conn,
+				`UPDATE api_tokens SET revoked_at = ?1 WHERE account_id = ?2 AND revoked_at IS NULL`,
+				now.Unix(), in.ID); err != nil {
+				return err
+			}
+			if err := store.Exec(conn,
 				`UPDATE password_resets SET used_at = ?1 WHERE account_id = ?2 AND used_at IS NULL`,
 				now.Unix(), in.ID); err != nil {
 				return err

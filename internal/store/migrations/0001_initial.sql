@@ -229,6 +229,24 @@ CREATE TABLE sessions (
 
 CREATE INDEX sessions_account ON sessions (account_id);
 
+-- APIToken: personal access token for the authenticated HTTP API and CLI.
+-- Only the SHA-256 digest is stored; the secret token is shown once on creation.
+-- game_id NULL means any game the account manages; non-NULL restricts to that game.
+CREATE TABLE api_tokens (
+    id           INTEGER PRIMARY KEY,
+    token_hash   TEXT    NOT NULL UNIQUE,
+    token_prefix TEXT    NOT NULL,
+    account_id   INTEGER NOT NULL REFERENCES accounts (id),
+    game_id      INTEGER REFERENCES games (id),
+    label        TEXT    NOT NULL,
+    created_at   INTEGER NOT NULL,
+    last_used_at INTEGER,
+    expires_at   INTEGER,                              -- NULL means no expiry
+    revoked_at   INTEGER
+) STRICT;
+
+CREATE INDEX api_tokens_account ON api_tokens (account_id);
+
 -- PasswordReset: an expiring, single-use recovery token. Creating one does
 -- not touch the account's current password.
 CREATE TABLE password_resets (

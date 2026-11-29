@@ -20,8 +20,10 @@ rsvg-convert -z 2 docs/data-model.svg -o docs/data-model.png
 | File          | Content metadata, visibility and ownership   |
 | Invitation    | Account creation or membership authorization |
 | Session       | Authenticated browser sessions               |
+| APIToken      | Personal access tokens for the HTTP API/CLI  |
 | PasswordReset | Expiring recovery tokens                     |
 | AuditEvent    | Significant system actions                   |
+| SiteSettings  | Site-wide operational settings and quotas    |
 
 One important distinction is that a **player**'s game identifier is not their account identifier.
 
@@ -41,6 +43,14 @@ Position is a separate entity. A game's factions, colonies, or characters are po
 ## Files
 
 The database holds file metadata only. Contents are stored on the filesystem under a generated key.
+Soft-deleted files past the configured retention window may have their disk contents reclaimed (`purged_at`), while retaining metadata rows for audit history; orders marked `present_at_lock` and published report versions are never purged.
+Games enforce storage quotas from `games.quota_bytes` or `site_settings.default_game_quota_bytes`.
+
+## API tokens
+
+Personal access tokens (`api_tokens`) authenticate the `/api/v1/` HTTP API and `pbem` CLI client.
+Only the SHA-256 digest is stored; the secret token is displayed once on creation.
+A token may be scoped to a single game (`game_id`) or to all games the account gamemasters, and is invalidated immediately on revocation or account suspension.
 
 ## Turns
 

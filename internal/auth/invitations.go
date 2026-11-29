@@ -216,6 +216,128 @@ func (s *Service) RevokeInvitation(ctx context.Context, id, revokedBy int64) err
 	})
 }
 
+// ReissueInvitation creates a fresh single-use invitation with the same email
+// and scope as an existing non-accepted invitation. If the original invitation
+// is still pending, it is revoked atomically. The new link is shown once.
+func (s *Service) ReissueInvitation(ctx context.Context, id, actorID int64, sendEmail bool) (link string, err error) {
+	token, digest := newToken()
+	now := s.now()
+	siteName := "PBeM Exchange"
+	life := InvitationLifetime
+	var orig Invitation
+	err = s.db.Tx(ctx, func(conn *sqlite.Conn) error {
+		var found bool
+		if err := store.Query(conn, invitationColumns+` WHERE i.id = ?1`,
+			func(stmt *sqlite.Stmt) error {
+				orig = scanInvitation(stmt, now)
+				found = true
+				return nil
+			}, id); err != nil {
+			return err
+		}
+		if !found {
+			return ErrNotFound
+		}
+		if orig.Status == "Accepted" {
+			return ErrInvitationAccepted
+		}
+		if err := store.Query(conn,
+			`SELECT site_name, invitation_lifetime_days FROM site_settings WHERE id = 1`,
+			func(stmt *sqlite.Stmt) error {
+				if n := stmt.ColumnText(0); n != "" {
+					siteName = n
+				}
+				if d := stmt.ColumnInt64(1); d >= 1 && d <= maxInvitationDays {
+					life = time.Duration(d) * 24 * time.Hour
+				}
+				return nil
+			}); err != nil {
+			return err
+		}
+		if orig.GameID != 0 {
+			var gameStatus string
+			if err := store.Query(conn, `SELECT status FROM games WHERE id = ?1`,
+				func(stmt *sqlite.Stmt) error { gameStatus = stmt.ColumnText(0); return nil },
+				orig.GameID); err != nil {
+				return err
+			}
+			if gameStatus != "active" {
+				return ErrGameArchived
+			}
+		}
+		if orig.PositionID != 0 {
+			var posStatus string
+			if err := store.Query(conn, `SELECT status FROM positions WHERE id = ?1`,
+				func(stmt *sqlite.Stmt) error { posStatus = stmt.ColumnText(0); return nil },
+				orig.PositionID); err != nil {
+				return err
+			}
+			if posStatus != "active" {
+				return ErrPositionRetired
+			}
+			var holder int64
+			if err := store.Query(conn,
+				`SELECT membership_id FROM position_assignments WHERE position_id = ?1 AND ended_at IS NULL`,
+				func(stmt *sqlite.Stmt) error { holder = stmt.ColumnInt64(0); return nil },
+				orig.PositionID); err != nil {
+				return err
+			}
+			if holder != 0 {
+				return ErrPositionTaken
+			}
+		}
+		if err := store.Exec(conn,
+			`UPDATE invitations SET revoked_at = ?1
+			  WHERE id = ?2 AND revoked_at IS NULL AND accepted_at IS NULL`,
+			now.Unix(), orig.ID); err != nil {
+			return err
+		}
+		var role, siteRole any
+		if orig.Role != "" {
+			role = orig.Role
+		}
+		if orig.SiteRole != "" {
+			siteRole = orig.SiteRole
+		}
+		if err := store.Exec(conn,
+			`INSERT INTO invitations (token_hash, email, game_id, role, position_id, site_role, invited_by, created_at, expires_at)
+			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
+			digest, orig.Email, nullable(orig.GameID), role, nullable(orig.PositionID),
+			siteRole, nullable(actorID), now.Unix(), now.Add(life).Unix()); err != nil {
+			return err
+		}
+		return audit(conn, now, actorID, orig.GameID, "invitation.reissue", "invitation", conn.LastInsertRowID())
+	})
+	if err != nil {
+		return "", err
+	}
+	link = s.publicURL + "/invitations/accept?token=" + token
+	if !sendEmail {
+		return link, nil
+	}
+	subject := fmt.Sprintf("You have been invited to %s", siteName)
+	body := fmt.Sprintf(`You have been invited to %s, a file exchange for play-by-email games.
+
+To accept, open this link:
+
+%s
+
+The link can be used once and expires on %s.
+`, siteName, link, now.Add(life).UTC().Format("January 2, 2006 at 15:04 UTC"))
+	if orig.GameID != 0 {
+		subject = fmt.Sprintf("You have been invited to %s on %s", orig.GameName, siteName)
+		body = fmt.Sprintf(`You have been invited to join %s (%s) on %s.
+
+To accept, open this link:
+
+%s
+
+The link can be used once and expires on %s.
+`, orig.GameName, orig.Scope(), siteName, link, now.Add(life).UTC().Format("January 2, 2006 at 15:04 UTC"))
+	}
+	return link, s.mailer.Send(ctx, pbmail.Message{To: orig.Email, Subject: subject, Text: body})
+}
+
 // LookupInvitation returns the pending invitation a link refers to, or
 // ErrInvalidToken if the link is unknown, used, revoked or expired.
 func (s *Service) LookupInvitation(ctx context.Context, token string) (Invitation, error) {

@@ -286,3 +286,147 @@ func (s *Service) RevokeInvitation(ctx context.Context, actorID, gameID, invitat
 		return audit(conn, now, actorID, gameID, "invitation.revoke", "invitation", invitationID)
 	})
 }
+
+// ReissueInvitation creates a fresh single-use invitation for the same email
+// and position as an existing non-accepted game invitation. If the original
+// invitation is still pending, it is revoked atomically.
+func (s *Service) ReissueInvitation(ctx context.Context, actorID, gameID, invitationID int64, sendEmail bool) (link string, err error) {
+	token, digest := newToken()
+	now := s.now()
+	siteName := "PBeM Exchange"
+	life := time.Duration(defaultInvitationDays) * 24 * time.Hour
+	var email, gameName, posCode, posName string
+
+	err = s.db.Tx(ctx, func(conn *sqlite.Conn) error {
+		g, err := requireGM(conn, gameID, actorID)
+		if err != nil {
+			return err
+		}
+		if !g.Active() {
+			return ErrGameArchived
+		}
+		gameName = g.Name
+
+		if err := store.Query(conn,
+			`SELECT site_name, invitation_lifetime_days FROM site_settings WHERE id = 1`,
+			func(stmt *sqlite.Stmt) error {
+				if n := stmt.ColumnText(0); n != "" {
+					siteName = n
+				}
+				if d := int(stmt.ColumnInt64(1)); d >= 1 && d <= maxInvitationDays {
+					life = time.Duration(d) * 24 * time.Hour
+				}
+				return nil
+			}); err != nil {
+			return err
+		}
+
+		var role string
+		var posID int64
+		var accepted bool
+		var found bool
+		if err := store.Query(conn,
+			`SELECT email, coalesce(role, ''), coalesce(position_id, 0), accepted_at IS NOT NULL
+			   FROM invitations
+			  WHERE id = ?1 AND game_id = ?2`,
+			func(stmt *sqlite.Stmt) error {
+				email = stmt.ColumnText(0)
+				role = stmt.ColumnText(1)
+				posID = stmt.ColumnInt64(2)
+				accepted = stmt.ColumnBool(3)
+				found = true
+				return nil
+			}, invitationID, gameID); err != nil {
+			return err
+		}
+		if !found {
+			return ErrNotFound
+		}
+		if accepted {
+			return ErrInvitationAccepted
+		}
+
+		if posID != 0 {
+			var posStatus string
+			if err := store.Query(conn,
+				`SELECT identifier, coalesce(display_name, ''), status
+				   FROM positions WHERE id = ?1 AND game_id = ?2`,
+				func(stmt *sqlite.Stmt) error {
+					posCode = stmt.ColumnText(0)
+					posName = stmt.ColumnText(1)
+					posStatus = stmt.ColumnText(2)
+					return nil
+				}, posID, gameID); err != nil {
+				return err
+			}
+			if posStatus != "active" {
+				return ErrPositionRetired
+			}
+			var holder int64
+			if err := store.Query(conn,
+				`SELECT membership_id FROM position_assignments WHERE position_id = ?1 AND ended_at IS NULL`,
+				func(stmt *sqlite.Stmt) error { holder = stmt.ColumnInt64(0); return nil },
+				posID); err != nil {
+				return err
+			}
+			if holder != 0 {
+				return ErrPositionTaken
+			}
+			var otherPending int64
+			if err := store.Query(conn,
+				`SELECT count(*) FROM invitations
+				  WHERE position_id = ?1 AND id <> ?2 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > ?3`,
+				func(stmt *sqlite.Stmt) error { otherPending = stmt.ColumnInt64(0); return nil },
+				posID, invitationID, now.Unix()); err != nil {
+				return err
+			}
+			if otherPending > 0 {
+				return ErrInvitationPending
+			}
+		}
+
+		if err := store.Exec(conn,
+			`UPDATE invitations SET revoked_at = ?1
+			  WHERE id = ?2 AND game_id = ?3 AND revoked_at IS NULL AND accepted_at IS NULL`,
+			now.Unix(), invitationID, gameID); err != nil {
+			return err
+		}
+
+		var posArg any
+		if posID != 0 {
+			posArg = posID
+		}
+		if err := store.Exec(conn,
+			`INSERT INTO invitations (token_hash, email, game_id, role, position_id, invited_by, created_at, expires_at)
+			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
+			digest, email, gameID, role, posArg, actorID, now.Unix(), now.Add(life).Unix()); err != nil {
+			return err
+		}
+		return audit(conn, now, actorID, gameID, "invitation.reissue", "invitation", conn.LastInsertRowID())
+	})
+	if err != nil {
+		return "", err
+	}
+
+	link = s.publicURL + "/invitations/accept?token=" + token
+	if !sendEmail {
+		return link, nil
+	}
+
+	posDesc := posCode
+	if posName != "" {
+		posDesc += " — " + posName
+	}
+	return link, s.mailer.Send(ctx, pbmail.Message{
+		To:      email,
+		Subject: fmt.Sprintf("You have been invited to %s on %s", gameName, siteName),
+		Text: fmt.Sprintf(`You have been invited to join %s (position %s) on %s.
+
+To accept, open this link:
+
+%s
+
+The link can be used once and expires on %s.
+`, gameName, posDesc, siteName, link, now.Add(life).UTC().Format("January 2, 2006 at 15:04 UTC")),
+	})
+}

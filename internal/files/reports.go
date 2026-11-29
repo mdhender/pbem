@@ -1002,6 +1002,32 @@ func (s *Service) ConfirmReportImport(ctx context.Context, actorID, gameID, turn
 	return summary, nil
 }
 
+// ImportReportZIP validates a report ZIP archive for a locked turn and, unless
+// dryRun is true, atomically stages all files in one operation (for API/CLI
+// callers). If validation finds issues, preview.Issues is non-empty and no
+// files are staged.
+func (s *Service) ImportReportZIP(ctx context.Context, actorID, gameID, turnID int64, r io.Reader, dryRun bool) (ImportPreview, ImportSummary, error) {
+	preview, err := s.PreviewReportZIP(ctx, actorID, gameID, turnID, r)
+	if err != nil {
+		return ImportPreview{}, ImportSummary{}, err
+	}
+	if len(preview.Issues) > 0 {
+		return preview, ImportSummary{}, nil
+	}
+	if dryRun {
+		_ = s.CancelReportImport(ctx, actorID, gameID, turnID, preview.Token)
+		preview.Token = ""
+		return preview, ImportSummary{}, nil
+	}
+	summary, err := s.ConfirmReportImport(ctx, actorID, gameID, turnID, preview.Token)
+	if err != nil {
+		_ = s.CancelReportImport(ctx, actorID, gameID, turnID, preview.Token)
+		return preview, ImportSummary{}, err
+	}
+	preview.Token = ""
+	return preview, summary, nil
+}
+
 // CancelReportImport discards a pending previewed ZIP import.
 func (s *Service) CancelReportImport(ctx context.Context, actorID, gameID, turnID int64, token string) error {
 	if err := s.db.Do(ctx, func(conn *sqlite.Conn) error {

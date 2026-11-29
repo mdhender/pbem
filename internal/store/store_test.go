@@ -52,7 +52,7 @@ func TestOpenCreatesSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{
-		"accounts", "audit_events", "files", "games", "invitations",
+		"accounts", "api_tokens", "audit_events", "files", "games", "invitations",
 		"memberships", "password_resets", "position_assignments", "positions",
 		"sessions", "site_roles", "site_settings", "turns",
 	}
@@ -148,6 +148,9 @@ func TestConstraints(t *testing.T) {
 		{"game with positive quota", `INSERT INTO games (slug, name, quota_bytes, created_at) VALUES ('pos-q', 'Pos', 1024, 0)`, true},
 		{"second site_settings row", `INSERT INTO site_settings (id) VALUES (2)`, false},
 		{"invalid invitation lifetime", `UPDATE site_settings SET invitation_lifetime_days = 0 WHERE id = 1`, false},
+		{"api token for account", `INSERT INTO api_tokens (token_hash, token_prefix, account_id, label, created_at) VALUES ('t1', 'pbem_abcdefg', 1, 'runner', 0)`, true},
+		{"duplicate api token hash", `INSERT INTO api_tokens (token_hash, token_prefix, account_id, label, created_at) VALUES ('t1', 'pbem_abcdefg', 1, 'dup', 0)`, false},
+		{"api token for missing game", `INSERT INTO api_tokens (token_hash, token_prefix, account_id, game_id, label, created_at) VALUES ('t2', 'pbem_1234567', 1, 99, 'bad', 0)`, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := sqlitex.Execute(conn, tc.stmt, nil)

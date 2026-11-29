@@ -3,7 +3,10 @@
 <section class="card">
   <h2>Invitation link</h2>
   <p>Send this link to the person you invited. It is shown only once: it is not stored, and nobody can look it up later.</p>
-  <input type="text" value="{{.}}" readonly autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" aria-label="Invitation link">
+  <div class="copy-row">
+    <input id="invite-link" type="text" value="{{.}}" readonly autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" aria-label="Invitation link">
+    <button type="button" data-copy-target="invite-link">Copy</button>
+  </div>
 </section>
 {{- end}}
 <section class="card">
@@ -39,7 +42,10 @@
           <td>{{.Scope}}</td>
           <td>{{.Status}}</td>
           <td>{{when .ExpiresAt}}</td>
-          <td>{{if .Pending}}<form method="post" action="/admin/invitations/revoke"><input type="hidden" name="id" value="{{.ID}}"><button>Revoke</button></form>{{else}}—{{end}}</td>
+          <td>
+            {{- if .Pending}}<form method="post" action="/admin/invitations/revoke"><input type="hidden" name="id" value="{{.ID}}"><button>Revoke</button></form>{{end}}
+            {{- if ne .Status "Accepted"}}<form method="post" action="/admin/invitations/reissue"><input type="hidden" name="id" value="{{.ID}}"><button>Reissue</button></form>{{else}}—{{end}}
+          </td>
         </tr>
         {{- end}}
       </tbody>

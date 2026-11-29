@@ -1,0 +1,70 @@
+{{define "content"}}
+{{- with .Data.Secret}}
+<section class="card">
+  <h2>New API token</h2>
+  <p>Copy this token now. It is shown only once: only its SHA-256 digest is stored, and nobody can retrieve it later.</p>
+  <div class="copy-row">
+    <input id="new-api-token" type="text" value="{{.}}" readonly autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" aria-label="New API token">
+    <button type="button" data-copy-target="new-api-token">Copy</button>
+  </div>
+</section>
+{{- end}}
+
+<section class="card">
+  <h2>Create API token</h2>
+  <p class="muted">API tokens authenticate the <code>pbem</code> CLI client and <code>/api/v1/</code> endpoints for automating gamemaster turn workflows. Tokens inherit your gamemaster permissions and stop working immediately if revoked or if your account is suspended.</p>
+  <form method="post" action="/account/tokens" autocomplete="off">
+    <label for="label">Label</label>
+    <input id="label" name="label" type="text" value="{{.Data.Label}}" maxlength="80" placeholder="e.g. Olympia turn runner" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <label for="game_id">Scope</label>
+    <select id="game_id" name="game_id">
+      <option value="">All games I gamemaster</option>
+      {{- range .Data.Games}}
+      <option value="{{.ID}}"{{if eq $.Data.GameID .ID}} selected{{end}}>{{.Name}} ({{.Slug}})</option>
+      {{- end}}
+    </select>
+    <label for="days">Expires in days (0 for no expiry)</label>
+    <input id="days" name="days" type="number" min="0" max="365" value="{{.Data.Days}}" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" required>
+    <div class="actions">
+      <button class="primary">Create token</button>
+      <a class="btn" href="/account">Back to account</a>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Your API tokens</h2>
+  {{- if .Data.Tokens}}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Label</th>
+          <th>Prefix</th>
+          <th>Scope</th>
+          <th>Status</th>
+          <th>Last used</th>
+          <th>Expires</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Tokens}}
+        <tr>
+          <td>{{.Label}}</td>
+          <td><code>{{.Prefix}}…</code></td>
+          <td>{{.Scope}}</td>
+          <td>{{if .Active}}<span class="tag">Active</span>{{else}}<span class="tag warn">{{.Status}}</span>{{end}}</td>
+          <td>{{when .LastUsedAt}}</td>
+          <td>{{if .ExpiresAt.IsZero}}Never{{else}}{{when .ExpiresAt}}{{end}}</td>
+          <td>{{if .Active}}<form method="post" action="/account/tokens/revoke"><input type="hidden" name="id" value="{{.ID}}"><button>Revoke</button></form>{{else}}—{{end}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- else}}
+  <p class="muted">You have not created any API tokens yet.</p>
+  {{- end}}
+</section>
+{{end}}
