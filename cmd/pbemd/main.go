@@ -14,10 +14,12 @@
 // exists to issue the first invitation, so the operator issues it here.
 //
 // Settings come from, in order of precedence: command-line flags, the process
-// environment, and the .env files for the selected environment (see package
-// dotenv).
+// environment, and either the explicit -env-file (PBEM_ENV_FILE) or the .env
+// files for the selected environment (see package dotenv). In the production
+// environment, /etc/pbem/pbemd.env is also loaded as a fallback when present.
 //
 //	PBEM_ENV         development, test, production or agent (default development)
+//	PBEM_ENV_FILE    path to an explicit environment file (skips .env* lookup)
 //	PBEM_HOST        interface to listen on (default localhost)
 //	PBEM_PORT        port to listen on (default 18443)
 //	PBEM_DATABASE    path to the SQLite database (default pbem.db)
@@ -79,12 +81,17 @@ type config struct {
 	args      []string // what follows the flags: empty to serve, or a command
 }
 
+// defaultProductionEnvFile is loaded as a fallback when running in the
+// production environment without -env-file / PBEM_ENV_FILE.
+var defaultProductionEnvFile = "/etc/pbem/pbemd.env"
+
 // loadConfig parses the flags, loads the .env files, and resolves each
 // setting. Flags default to empty so that an unset flag falls through to the
 // environment.
 func loadConfig(args []string) (config, error) {
 	fs := flag.NewFlagSet("pbemd", flag.ContinueOnError)
 	env := fs.String("env", "", "environment: development, test, production or agent (PBEM_ENV)")
+	envFile := fs.String("env-file", "", "path to an environment file (PBEM_ENV_FILE)")
 	host := fs.String("host", "", "interface to listen on (PBEM_HOST)")
 	port := fs.String("port", "", "port to listen on (PBEM_PORT)")
 	database := fs.String("db", "", "path to the SQLite database (PBEM_DATABASE)")
@@ -93,9 +100,25 @@ func loadConfig(args []string) (config, error) {
 		return config{}, err
 	}
 
-	cfg := config{env: cmp.Or(*env, os.Getenv("PBEM_ENV"), "development"), args: fs.Args()}
-	if err := dotenv.Load(cfg.env); err != nil {
-		return config{}, fmt.Errorf("environment %q: %w", cfg.env, err)
+	cfg := config{args: fs.Args()}
+	if path := cmp.Or(*envFile, os.Getenv("PBEM_ENV_FILE")); path != "" {
+		if err := dotenv.LoadFile(path); err != nil {
+			return config{}, fmt.Errorf("env-file: %w", err)
+		}
+		cfg.env = cmp.Or(*env, os.Getenv("PBEM_ENV"), "development")
+		if err := dotenv.ValidateEnv(cfg.env); err != nil {
+			return config{}, fmt.Errorf("environment %q: %w", cfg.env, err)
+		}
+	} else {
+		cfg.env = cmp.Or(*env, os.Getenv("PBEM_ENV"), "development")
+		if err := dotenv.Load(cfg.env); err != nil {
+			return config{}, fmt.Errorf("environment %q: %w", cfg.env, err)
+		}
+		if cfg.env == "production" && defaultProductionEnvFile != "" {
+			if err := dotenv.LoadOptionalFile(defaultProductionEnvFile); err != nil {
+				return config{}, fmt.Errorf("environment %q: %w", cfg.env, err)
+			}
+		}
 	}
 
 	cfg.host = cmp.Or(*host, os.Getenv("PBEM_HOST"), "localhost")

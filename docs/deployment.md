@@ -65,11 +65,10 @@ curl -fsS https://pbem.pbbgaming.com/healthz
 A fresh database has no accounts. Create the first site administrator from the server shell and open the printed link once in a browser:
 
 ```sh
-sudo -u pbem env $(grep -v '^#' /etc/pbem/pbemd.env | xargs) \
-  /usr/local/bin/pbemd -env production invite -email admin@example.com -admin
+sudo -u pbem /usr/local/bin/pbemd -env production invite -email admin@example.com -admin
 ```
 
-The invitation token is printed once and never stored in plaintext.
+With `-env production`, `pbemd` automatically reads `/etc/pbem/pbemd.env` when present (or pass `-env-file /path/to/pbemd.env` to load a specific file). The invitation token is printed once and never stored in plaintext.
 
 ## 5. Backups, verification, and restore
 
@@ -84,9 +83,7 @@ Because backups read the snapshot database to determine which blobs to include, 
 ### Create a backup manually
 
 ```sh
-sudo -u pbem /usr/local/bin/pbemd -env production \
-  -db /var/lib/pbem/pbem.db -files /var/lib/pbem/files \
-  backup -dir /var/backups/pbem -keep 14
+sudo -u pbem /usr/local/bin/pbemd -env production backup -dir /var/backups/pbem -keep 14
 ```
 
 ### Verify a backup archive
@@ -107,8 +104,7 @@ Stop `pbemd` before restoring onto the live paths:
 
 ```sh
 sudo systemctl stop pbemd
-sudo -u pbem /usr/local/bin/pbemd \
-  -db /var/lib/pbem/pbem.db -files /var/lib/pbem/files \
+sudo -u pbem /usr/local/bin/pbemd -env production \
   restore -file /var/backups/pbem/pbem-backup-20261201-031500Z.tar.gz -force
 sudo systemctl start pbemd
 ```
@@ -122,9 +118,7 @@ Site administrators configure default upload limits, default per-game storage qu
 `pbem-purge.timer` runs `pbemd purge` daily to reclaim disk space from soft-deleted files older than the retention window:
 
 ```sh
-sudo -u pbem /usr/local/bin/pbemd -env production \
-  -db /var/lib/pbem/pbem.db -files /var/lib/pbem/files \
-  purge -dry-run
+sudo -u pbem /usr/local/bin/pbemd -env production purge -dry-run
 ```
 
 Orders marked `present_at_lock` and published report versions are never purged; metadata rows remain in SQLite with `purged_at` recorded.
