@@ -17,4 +17,5 @@ DS_Store
 
 # some agents will drop build artifacts in the root of the repository
 /pbem
+/pbemd
 /mockerd
