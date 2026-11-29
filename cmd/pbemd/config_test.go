@@ -4,12 +4,14 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/mdhender/pbem"
 	"github.com/mdhender/pbem/internal/dotenv"
 )
 
@@ -241,5 +243,34 @@ func TestLoadConfigExplicitEnvFile(t *testing.T) {
 	}
 	if cfg.env != "production" || cfg.database != "/custom/pbem.db" {
 		t.Errorf("got env=%q db=%q, want production and /custom/pbem.db", cfg.env, cfg.database)
+	}
+}
+
+func TestVersionFlagAndCommand(t *testing.T) {
+	clearPBEMEnv(t)
+	// Version must not load env files or validate ports/environments.
+	t.Setenv("PBEM_PORT", "not-a-port")
+	t.Setenv("PBEM_ENV_FILE", filepath.Join(t.TempDir(), "does-not-exist.env"))
+
+	want := "pbemd " + pbem.Version().String() + "\n"
+	for _, args := range [][]string{
+		{"-version"},
+		{"version"},
+		{"-env", "production", "version"},
+		{"-env", "production", "-version"},
+	} {
+		var buf bytes.Buffer
+		if err := runArgs(args, &buf); err != nil {
+			t.Errorf("runArgs(%v) = %v, want nil", args, err)
+			continue
+		}
+		if buf.String() != want {
+			t.Errorf("runArgs(%v) printed %q, want %q", args, buf.String(), want)
+		}
+	}
+
+	var buf bytes.Buffer
+	if err := runArgs([]string{"version", "extra"}, &buf); err == nil {
+		t.Fatalf("runArgs([version extra]) = nil, want usage error")
 	}
 }

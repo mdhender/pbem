@@ -9,6 +9,7 @@
 //	pbemd [flags] verify-backup -file FILE         verify a backup archive's checksums and SQLite integrity
 //	pbemd [flags] restore -file FILE [-force]      restore database and files from a verified backup
 //	pbemd [flags] purge [-dry-run]                 purge soft-deleted files past the retention period
+//	pbemd version | pbemd -version                 print the server version and exit
 //
 // The invite command is how the first administrator is made: no account
 // exists to issue the first invitation, so the operator issues it here.
@@ -42,6 +43,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -72,13 +74,14 @@ func main() {
 }
 
 type config struct {
-	env       string
-	host      string
-	port      int
-	database  string
-	filesDir  string
-	publicURL string
-	args      []string // what follows the flags: empty to serve, or a command
+	env         string
+	host        string
+	port        int
+	database    string
+	filesDir    string
+	publicURL   string
+	showVersion bool
+	args        []string // what follows the flags: empty to serve, or a command
 }
 
 // defaultProductionEnvFile is loaded as a fallback when running in the
@@ -96,11 +99,19 @@ func loadConfig(args []string) (config, error) {
 	port := fs.String("port", "", "port to listen on (PBEM_PORT)")
 	database := fs.String("db", "", "path to the SQLite database (PBEM_DATABASE)")
 	filesDir := fs.String("files", "", "directory for uploaded file contents (PBEM_FILES_DIR)")
+	showVersion := fs.Bool("version", false, "print version and exit")
 	if err := fs.Parse(args); err != nil {
 		return config{}, err
 	}
 
-	cfg := config{args: fs.Args()}
+	cfg := config{showVersion: *showVersion, args: fs.Args()}
+	if cfg.showVersion || (len(cfg.args) > 0 && cfg.args[0] == "version") {
+		if !cfg.showVersion && len(cfg.args) > 1 {
+			return config{}, errors.New("usage: pbemd version")
+		}
+		cfg.showVersion = true
+		return cfg, nil
+	}
 	if path := cmp.Or(*envFile, os.Getenv("PBEM_ENV_FILE")); path != "" {
 		if err := dotenv.LoadFile(path); err != nil {
 			return config{}, fmt.Errorf("env-file: %w", err)
@@ -158,11 +169,19 @@ func newMailer() (mail.Mailer, emailInfo, bool) {
 }
 
 func run() error {
-	cfg, err := loadConfig(os.Args[1:])
+	return runArgs(os.Args[1:], os.Stdout)
+}
+
+func runArgs(args []string, stdout io.Writer) error {
+	cfg, err := loadConfig(args)
 	if errors.Is(err, flag.ErrHelp) {
 		return nil
 	}
 	if err != nil {
+		return err
+	}
+	if cfg.showVersion {
+		_, err := fmt.Fprintf(stdout, "pbemd %s\n", pbem.Version().String())
 		return err
 	}
 
