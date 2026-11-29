@@ -105,4 +105,4 @@ Tokens (session, invitation, reset, API) are stored only as SHA-256 digests and 
 
 ## Scope
 
-`goals.md` §11 lists what is deliberately excluded (forums, messaging, game discovery, order validation, running game engines, public links, payments, email order intake). Do not add these. §12 gives the eight completed MVP milestones; §13 lists open design decisions whose implemented behaviors follow the proposed defaults — confirm with the user before treating them as final.
+`goals.md` §11 lists what is deliberately excluded (forums, messaging, game discovery, order validation, running game engines, public links, payments, email order intake). Do not add these. §12 gives the eight completed MVP milestones; §13 records the settled design decisions.

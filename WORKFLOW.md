@@ -12,8 +12,7 @@ When proposing what to work on next, first check for open bugs (`gh issue list -
 If any are open, propose working on them instead of new features or documentation.
 An explicit request from the user takes precedence; do the requested work.
 
-New features follow the milestone order in `goals.md` §12.
-The answers in `goals.md` §13 are proposed defaults; ask before treating one as settled.
+New features follow the scope in `goals.md` (the MVP milestones in §12 are complete, and the design decisions in §13 are settled).
 
 ## Build and test
 

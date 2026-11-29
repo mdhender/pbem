@@ -435,10 +435,10 @@ Milestone	Deliverable
 8. Operations	Audit logging, quotas, backups and deployment
 
 The first six milestones would produce a usable service for running an actual PBeM game.
-13. Open design decisions
-There are a handful of decisions I would settle before writing much code.
-Question	My proposed default
-Can a player control multiple positions in one game?	Design for it, even if initially restricted
+13. Settled design decisions
+These design decisions are settled (the original proposed defaults have been accepted):
+Question	Decision
+Can a player control multiple positions in one game?	Yes (supported by the position and assignment model)
 Can a game have multiple gamemasters?	Yes
 Can gamemasters invite people without administrator approval?	Yes, within their games
 Can administrators read private game files?	Not through ordinary administrative permissions
@@ -446,13 +446,11 @@ Can players submit multiple order files?	Yes
 Can players submit after the deadline?	Configurable per game
 Can gamemasters reopen turns?	Yes, with an audit record
 Can reports be corrected after publication?	Yes, with version history
-Can multiple turns be open simultaneously?	No, initially
+Can multiple turns be open simultaneously?	No
 Does publication automatically open the next turn?	Optional
 Are turn numbers necessarily integers?	Use an internal sequence and configurable display label
 Can retired players access historical files?	Yes
 Are deleted files permanently removed?	According to a configurable retention policy
-
-These are proposed defaults rather than requirements you have already established. In particular, multiple positions per player, historical file retention, and the authority granted to gamemasters when inviting new users deserve further discussion.
 
 The guiding principle
 I would measure the success of the application by how little time people spend using it.
