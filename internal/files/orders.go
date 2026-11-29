@@ -363,7 +363,7 @@ func (s *Service) PlayerHistoricalOrders(ctx context.Context, actorID, gameID in
 			                               AND pa.game_id = f.game_id
 			                               AND pa.membership_id = ?1
 			                               AND pa.assigned_at <= f.created_at
-			                               AND (pa.ended_at IS NULL OR f.created_at <= pa.ended_at)
+			                               AND (pa.ended_at IS NULL OR f.created_at < pa.ended_at OR (f.created_at = pa.ended_at AND f.uploaded_by = ?3))
 			   JOIN accounts a ON a.id = f.uploaded_by
 			  WHERE f.game_id = ?2
 			    AND t.state <> 'draft'
@@ -386,7 +386,7 @@ func (s *Service) PlayerHistoricalOrders(ctx context.Context, actorID, gameID in
 					File:          f,
 				})
 				return nil
-			}, membershipID, gameID)
+			}, membershipID, gameID, actorID)
 	})
 	return list, err
 }
@@ -654,12 +654,16 @@ func (s *Service) OpenPlayerOrder(ctx context.Context, actorID, gameID, fileID i
 			}
 		}
 		if !authorized {
+			endCond := `ended_at IS NULL OR ?4 < ended_at`
+			if dl.File.UploadedBy == actorID {
+				endCond = `ended_at IS NULL OR ?4 <= ended_at`
+			}
 			if err := store.Query(conn,
 				`SELECT 1 FROM position_assignments
 				  WHERE game_id = ?1 AND position_id = ?2
 				    AND membership_id = ?3
 				    AND assigned_at <= ?4
-				    AND (ended_at IS NULL OR ?4 <= ended_at)`,
+				    AND (`+endCond+`)`,
 				func(stmt *sqlite.Stmt) error { authorized = true; return nil },
 				gameID, dl.File.PositionID, membershipID, dl.File.CreatedAt.Unix()); err != nil {
 				return err

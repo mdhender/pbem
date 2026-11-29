@@ -277,7 +277,7 @@ func (s *server) gmStageReportFiles(w http.ResponseWriter, r *http.Request) {
 	_, err := s.fileSvc.StageReports(r.Context(), signedIn(r).account.ID, gameID, turnID, posID, uploads)
 	if errors.Is(err, files.ErrFileTooLarge) {
 		s.renderGMImport(w, r, gameID, turnID, http.StatusRequestEntityTooLarge,
-			fmt.Sprintf("The file exceeds the maximum allowed size (%s).", formatBytes(s.fileSvc.MaxFileBytes())))
+			fmt.Sprintf("The file exceeds the maximum allowed size (%s).", formatBytes(s.fileSvc.EffectiveMaxFileBytes(r.Context()))))
 		return
 	}
 	if msg, known := userMessage(err); known {
@@ -440,7 +440,7 @@ func (s *server) gmCorrectReport(w http.ResponseWriter, r *http.Request) {
 		files.UploadInput{Filename: fhs[0].Filename, Reader: fh}, reason)
 	if errors.Is(err, files.ErrFileTooLarge) {
 		again(http.StatusRequestEntityTooLarge,
-			fmt.Sprintf("The replacement file exceeds the maximum allowed size (%s).", formatBytes(s.fileSvc.MaxFileBytes())),
+			fmt.Sprintf("The replacement file exceeds the maximum allowed size (%s).", formatBytes(s.fileSvc.EffectiveMaxFileBytes(r.Context()))),
 			reason)
 		return
 	}

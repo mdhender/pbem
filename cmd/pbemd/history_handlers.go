@@ -276,7 +276,7 @@ func (s *server) gmUploadContent(w http.ResponseWriter, r *http.Request, categor
 	res, err := s.fileSvc.UploadGameContent(r.Context(), signedIn(r).account.ID, gameID, category, uploads)
 	if errors.Is(err, files.ErrFileTooLarge) {
 		s.renderGMContent(w, r, gameID, http.StatusRequestEntityTooLarge,
-			fmt.Sprintf("The file exceeds the maximum allowed size (%s).", formatBytes(s.fileSvc.MaxFileBytes())))
+			fmt.Sprintf("The file exceeds the maximum allowed size (%s).", formatBytes(s.fileSvc.EffectiveMaxFileBytes(r.Context()))))
 		return
 	}
 	if msg, known := userMessage(err); known {

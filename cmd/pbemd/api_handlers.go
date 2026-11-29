@@ -55,17 +55,26 @@ func writeAPIError(w http.ResponseWriter, status int, message string) {
 
 // apiAuth authenticates /api/v1/ endpoints using an Authorization: Bearer
 // personal access token. Browser session cookies are never accepted here.
+// Repeated failed attempts from a client IP are rate-limited.
 func (s *server) apiAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		ip := clientIP(r)
+		if s.apiAuthFails.blocked(ip) {
+			w.Header().Set("Retry-After", "900")
+			writeAPIError(w, http.StatusTooManyRequests, "too many failed authentication attempts; wait a few minutes and try again")
+			return
+		}
 		hdr := strings.TrimSpace(r.Header.Get("Authorization"))
 		scheme, rawToken, ok := strings.Cut(hdr, " ")
 		if !ok || !strings.EqualFold(scheme, "Bearer") || strings.TrimSpace(rawToken) == "" {
+			s.apiAuthFails.add(ip)
 			w.Header().Set("WWW-Authenticate", `Bearer realm="pbem"`)
 			writeAPIError(w, http.StatusUnauthorized, "missing or invalid bearer token")
 			return
 		}
 		acct, tok, err := s.auth.AuthenticateAPIToken(r.Context(), strings.TrimSpace(rawToken))
 		if errors.Is(err, auth.ErrNotFound) {
+			s.apiAuthFails.add(ip)
 			w.Header().Set("WWW-Authenticate", `Bearer realm="pbem"`)
 			writeAPIError(w, http.StatusUnauthorized, "invalid, expired, or revoked API token")
 			return
@@ -75,6 +84,7 @@ func (s *server) apiAuth(next http.HandlerFunc) http.HandlerFunc {
 			writeAPIError(w, http.StatusInternalServerError, "authentication error")
 			return
 		}
+		s.apiAuthFails.reset(ip)
 		p := &apiPrincipal{account: acct, token: tok}
 		r = r.WithContext(context.WithValue(r.Context(), apiPrincipalKey{}, p))
 		next(w, r)

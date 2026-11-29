@@ -471,6 +471,14 @@ func TestLoginRateLimit(t *testing.T) {
 	if len(s.mail.sent) != 0 {
 		t.Errorf("a blocked reset request sent mail: %+v", s.mail.sent)
 	}
+
+	s.srv.resetTokens.now = func() time.Time { return now }
+	for range 10 {
+		b.post("/password/new", "token", "BOGUSTOKEN", "password", "new password 123", "confirm", "new password 123").
+			want(t, http.StatusGone, "/password/new")
+	}
+	b.post("/password/new", "token", "BOGUSTOKEN", "password", "new password 123", "confirm", "new password 123").
+		want(t, http.StatusTooManyRequests, "/password/new", "Too many attempts.")
 }
 
 func TestSafeNext(t *testing.T) {

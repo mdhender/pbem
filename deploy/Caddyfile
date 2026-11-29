@@ -6,6 +6,12 @@
 pbem.pbbgaming.com {
     encode zstd gzip
 
+    # Cap total request bodies at the edge (pbemd enforces stricter per-route
+    # limits, up to ~200 MiB for multi-file uploads and 100 MiB for report ZIPs).
+    request_body {
+        max_size 256MB
+    }
+
     header {
         Strict-Transport-Security "max-age=31536000; includeSubDomains"
     }

@@ -114,6 +114,7 @@ type ArchiveManifestFile struct {
 }
 
 type playerMembershipInfo struct {
+	accountID    int64
 	membershipID int64
 	retired      bool
 	retiredAt    int64
@@ -123,7 +124,7 @@ type playerMembershipInfo struct {
 }
 
 func requirePlayerGame(conn *sqlite.Conn, actorID, gameID int64) (playerMembershipInfo, error) {
-	var pm playerMembershipInfo
+	pm := playerMembershipInfo{accountID: actorID}
 	err := store.Query(conn,
 		`SELECT m.id, m.status, coalesce(m.retired_at, 0), g.slug, g.name, g.status = 'active'
 		   FROM memberships m
@@ -196,7 +197,7 @@ func (s *Service) PlayerHistory(ctx context.Context, actorID, gameID int64) (Pla
 			            AND f.category = 'order'
 			            AND f.deleted_at IS NULL AND f.hidden_at IS NULL
 			            AND ((?3 = 0 AND pa.ended_at IS NULL)
-			                 OR (pa.assigned_at <= f.created_at AND (pa.ended_at IS NULL OR f.created_at <= pa.ended_at)))),
+			                 OR (pa.assigned_at <= f.created_at AND (pa.ended_at IS NULL OR f.created_at < pa.ended_at OR (f.created_at = pa.ended_at AND f.uploaded_by = ?5))))),
 			        (SELECT count(DISTINCT f.id)
 			           FROM files f
 			          WHERE f.game_id = t.game_id AND f.turn_id = t.id
@@ -204,14 +205,14 @@ func (s *Service) PlayerHistory(ctx context.Context, actorID, gameID int64) (Pla
 			            AND f.published_at IS NOT NULL
 			            AND f.deleted_at IS NULL AND f.hidden_at IS NULL
 			            AND (
-			                (f.category = 'shared_report' AND (?3 = 0 OR ?4 = 0 OR f.published_at <= ?4))
+			                (f.category = 'shared_report' AND (?3 = 0 OR ?4 = 0 OR coalesce(t.published_at, f.published_at) <= ?4))
 			                OR (f.category = 'private_report' AND EXISTS (
 			                    SELECT 1 FROM position_assignments pa
 			                     WHERE pa.game_id = f.game_id
 			                       AND pa.position_id = f.position_id
 			                       AND pa.membership_id = ?2
 			                       AND ((?3 = 0 AND pa.ended_at IS NULL)
-			                            OR (pa.assigned_at <= f.published_at AND (pa.ended_at IS NULL OR f.published_at <= pa.ended_at)))
+			                            OR (pa.assigned_at <= coalesce(t.published_at, f.published_at) AND (pa.ended_at IS NULL OR coalesce(t.published_at, f.published_at) <= pa.ended_at)))
 			                ))
 			            ))
 			   FROM turns t
@@ -230,7 +231,7 @@ func (s *Service) PlayerHistory(ctx context.Context, actorID, gameID int64) (Pla
 					ReportCount: int(stmt.ColumnInt64(6)),
 				})
 				return nil
-			}, gameID, pm.membershipID, retiredFlag, pm.retiredAt)
+			}, gameID, pm.membershipID, retiredFlag, pm.retiredAt, pm.accountID)
 	})
 	return v, err
 }
@@ -299,7 +300,7 @@ func (s *Service) PlayerHistoryTurn(ctx context.Context, actorID, gameID, turnID
 			    AND f.category = 'order'
 			    AND f.deleted_at IS NULL AND f.hidden_at IS NULL
 			    AND ((?4 = 0 AND pa.ended_at IS NULL)
-			         OR (pa.assigned_at <= f.created_at AND (pa.ended_at IS NULL OR f.created_at <= pa.ended_at)))
+			         OR (pa.assigned_at <= f.created_at AND (pa.ended_at IS NULL OR f.created_at < pa.ended_at OR (f.created_at = pa.ended_at AND f.uploaded_by = ?5))))
 			  ORDER BY p.identifier COLLATE NOCASE ASC, f.original_name COLLATE NOCASE ASC, f.id ASC`,
 			func(stmt *sqlite.Stmt) error {
 				of := scanOrderFile(stmt)
@@ -310,7 +311,7 @@ func (s *Service) PlayerHistoryTurn(ctx context.Context, actorID, gameID, turnID
 					CanHide:             held[of.PositionID],
 				})
 				return nil
-			}, pm.membershipID, gameID, turnID, retiredFlag); err != nil {
+			}, pm.membershipID, gameID, turnID, retiredFlag, pm.accountID); err != nil {
 			return err
 		}
 
@@ -321,14 +322,14 @@ func (s *Service) PlayerHistoryTurn(ctx context.Context, actorID, gameID, turnID
 			   AND f.published_at IS NOT NULL
 			   AND f.deleted_at IS NULL AND f.hidden_at IS NULL
 			   AND (
-			       (f.category = 'shared_report' AND (?4 = 0 OR ?5 = 0 OR f.published_at <= ?5))
+			       (f.category = 'shared_report' AND (?4 = 0 OR ?5 = 0 OR coalesce(nullif(?6, 0), f.published_at) <= ?5))
 			       OR (f.category = 'private_report' AND EXISTS (
 			           SELECT 1 FROM position_assignments pa
 			            WHERE pa.game_id = f.game_id
 			              AND pa.position_id = f.position_id
 			              AND pa.membership_id = ?3
 			              AND ((?4 = 0 AND pa.ended_at IS NULL)
-			                   OR (pa.assigned_at <= f.published_at AND (pa.ended_at IS NULL OR f.published_at <= pa.ended_at)))
+			                   OR (pa.assigned_at <= coalesce(nullif(?6, 0), f.published_at) AND (pa.ended_at IS NULL OR coalesce(nullif(?6, 0), f.published_at) <= pa.ended_at)))
 			       ))
 			   )
 			 ORDER BY CASE f.category WHEN 'private_report' THEN 0 ELSE 1 END,
@@ -341,7 +342,7 @@ func (s *Service) PlayerHistoryTurn(ctx context.Context, actorID, gameID, turnID
 					CanHide:    !rf.IsShared() && held[rf.PositionID],
 				})
 				return nil
-			}, gameID, turnID, pm.membershipID, retiredFlag, pm.retiredAt); err != nil {
+			}, gameID, turnID, pm.membershipID, retiredFlag, pm.retiredAt, pubUnix); err != nil {
 			return err
 		}
 
@@ -599,7 +600,7 @@ func collectPlayerTurnArchive(conn *sqlite.Conn, pm playerMembershipInfo, gameID
 		    AND f.category = 'order'
 		    AND f.deleted_at IS NULL AND f.hidden_at IS NULL
 		    AND ((?4 = 0 AND pa.ended_at IS NULL)
-		         OR (pa.assigned_at <= f.created_at AND (pa.ended_at IS NULL OR f.created_at <= pa.ended_at)))
+		         OR (pa.assigned_at <= f.created_at AND (pa.ended_at IS NULL OR f.created_at < pa.ended_at OR (f.created_at = pa.ended_at AND f.uploaded_by = ?5))))
 		  ORDER BY p.identifier COLLATE NOCASE ASC, f.original_name COLLATE NOCASE ASC, f.id ASC`,
 		func(stmt *sqlite.Stmt) error {
 			posIdent := stmt.ColumnText(1)
@@ -625,8 +626,13 @@ func collectPlayerTurnArchive(conn *sqlite.Conn, pm playerMembershipInfo, gameID
 				modTime:    created,
 			})
 			return nil
-		}, pm.membershipID, gameID, turn.id, retiredFlag); err != nil {
+		}, pm.membershipID, gameID, turn.id, retiredFlag, pm.accountID); err != nil {
 		return ArchiveManifestTurn{}, nil, err
+	}
+
+	var turnPubUnix int64
+	if !turn.publishedAt.IsZero() {
+		turnPubUnix = turn.publishedAt.Unix()
 	}
 
 	// Accessible published private & shared reports for this turn.
@@ -641,14 +647,14 @@ func collectPlayerTurnArchive(conn *sqlite.Conn, pm playerMembershipInfo, gameID
 		    AND f.published_at IS NOT NULL
 		    AND f.deleted_at IS NULL AND f.hidden_at IS NULL
 		    AND (
-		        (f.category = 'shared_report' AND (?4 = 0 OR ?5 = 0 OR f.published_at <= ?5))
+		        (f.category = 'shared_report' AND (?4 = 0 OR ?5 = 0 OR coalesce(nullif(?6, 0), f.published_at) <= ?5))
 		        OR (f.category = 'private_report' AND EXISTS (
 		            SELECT 1 FROM position_assignments pa
 		             WHERE pa.game_id = f.game_id
 		               AND pa.position_id = f.position_id
 		               AND pa.membership_id = ?3
 		               AND ((?4 = 0 AND pa.ended_at IS NULL)
-		                    OR (pa.assigned_at <= f.published_at AND (pa.ended_at IS NULL OR f.published_at <= pa.ended_at)))
+		                    OR (pa.assigned_at <= coalesce(nullif(?6, 0), f.published_at) AND (pa.ended_at IS NULL OR coalesce(nullif(?6, 0), f.published_at) <= pa.ended_at)))
 		        ))
 		    )
 		  ORDER BY CASE f.category WHEN 'private_report' THEN 0 ELSE 1 END,
@@ -691,7 +697,7 @@ func collectPlayerTurnArchive(conn *sqlite.Conn, pm playerMembershipInfo, gameID
 				modTime:    pub,
 			})
 			return nil
-		}, gameID, turn.id, pm.membershipID, retiredFlag, pm.retiredAt); err != nil {
+		}, gameID, turn.id, pm.membershipID, retiredFlag, pm.retiredAt, turnPubUnix); err != nil {
 		return ArchiveManifestTurn{}, nil, err
 	}
 

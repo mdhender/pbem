@@ -284,6 +284,65 @@ func TestAuthenticatedAPIAndPolishEndToEnd(t *testing.T) {
 	}
 }
 
+func TestAPIAuthRateLimit(t *testing.T) {
+	s := newSite(t)
+	ctx := t.Context()
+
+	s.signUp("rl-admin@example.com", "Admin", "admin password", true)
+	adminB := s.browser()
+	adminB.post("/login", "email", "rl-admin@example.com", "password", "admin password").want(t, http.StatusOK, "/dashboard")
+	p := adminB.post("/account/tokens", "label", "valid", "game_id", "", "days", "30")
+	validToken := extractAPIToken(t, p.body)
+
+	doReq := func(ip, authHeader string) *http.Response {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.url+"/api/v1/whoami", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ip != "" {
+			req.Header.Set("X-Forwarded-For", ip)
+		}
+		if authHeader != "" {
+			req.Header.Set("Authorization", authHeader)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp
+	}
+
+	// 20 failed auth attempts from one IP hit 401; the 21st is rate-limited (429),
+	// even if it carries a valid Bearer token.
+	for i := range 20 {
+		resp := doReq("203.0.113.10", "Bearer pbem_wrong_token")
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusUnauthorized {
+			t.Fatalf("attempt %d status = %d, want 401", i+1, resp.StatusCode)
+		}
+	}
+	resp := doReq("203.0.113.10", "Bearer "+validToken)
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusTooManyRequests {
+		t.Fatalf("21st attempt status = %d, want 429", resp.StatusCode)
+	}
+	if resp.Header.Get("Retry-After") == "" {
+		t.Errorf("expected Retry-After header on 429 response")
+	}
+
+	// A different client IP is unaffected, and a successful auth resets its counter.
+	resp = doReq("203.0.113.11", "Bearer pbem_wrong_token")
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("other IP bad token = %d, want 401", resp.StatusCode)
+	}
+	resp = doReq("203.0.113.11", "Bearer "+validToken)
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("other IP valid token = %d, want 200", resp.StatusCode)
+	}
+}
+
 func int64Str(v int64) string {
 	var buf [32]byte
 	i := len(buf)

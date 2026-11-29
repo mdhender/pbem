@@ -1694,14 +1694,14 @@ func (s *Service) PlayerHistoricalReports(ctx context.Context, actorID, gameID i
 			    AND f.deleted_at IS NULL
 			    AND f.hidden_at IS NULL
 			    AND (
-			        (f.category = 'shared_report' AND (?3 = 0 OR f.published_at <= ?3))
+			        (f.category = 'shared_report' AND (?3 = 0 OR coalesce(t.published_at, f.published_at) <= ?3))
 			        OR (f.category = 'private_report' AND EXISTS (
 			            SELECT 1 FROM position_assignments pa
 			             WHERE pa.game_id = f.game_id
 			               AND pa.position_id = f.position_id
 			               AND pa.membership_id = ?2
-			               AND pa.assigned_at <= f.published_at
-			               AND (pa.ended_at IS NULL OR f.published_at <= pa.ended_at)
+			               AND pa.assigned_at <= coalesce(t.published_at, f.published_at)
+			               AND (pa.ended_at IS NULL OR coalesce(t.published_at, f.published_at) <= pa.ended_at)
 			        ))
 			    )
 			  ORDER BY t.sequence DESC,
@@ -1755,7 +1755,7 @@ func (s *Service) OpenPlayerReport(ctx context.Context, actorID, gameID, fileID 
 			        f.content_type, f.size_bytes, f.sha256, f.version,
 			        coalesce(f.replaces_file_id, 0), f.uploaded_by, a.display_name,
 			        f.created_at, f.present_at_lock, coalesce(f.deleted_at, 0),
-			        f.category, f.storage_key, coalesce(f.published_at, 0), t.state
+			        f.category, f.storage_key, coalesce(t.published_at, f.published_at, 0), t.state
 			   FROM files f
 			   JOIN turns t ON t.id = f.turn_id AND t.game_id = f.game_id
 			   JOIN accounts a ON a.id = f.uploaded_by

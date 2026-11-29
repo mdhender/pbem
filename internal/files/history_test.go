@@ -400,3 +400,188 @@ func TestPlayerHistoryHidingAndArchives(t *testing.T) {
 		}
 	}
 }
+
+func TestMidTurnPositionTransferAndSameSecondIsolation(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+
+	// Morgan holds 104 and uploads orders while Turn 1 is open.
+	mRes, err := f.svc.UploadOrders(ctx, f.morganID, f.gameID, f.pos104, f.turn1, []UploadInput{
+		{Filename: "orders.txt", Reader: strings.NewReader("morgan orders")},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	morganOrderID := mRes.Uploaded[0].ID
+
+	// GM transfers Position 104 from Morgan to Casey mid-turn at the exact same
+	// second, and Casey immediately uploads a new order in the same second.
+	f.exec(`UPDATE position_assignments SET ended_at = ?1 WHERE position_id = ?2 AND ended_at IS NULL`, f.now.Unix(), f.pos104)
+	f.exec(`INSERT INTO position_assignments (game_id, position_id, membership_id, assigned_at) VALUES (?1, ?2, ?3, ?4)`,
+		f.gameID, f.pos104, f.caseyMemID, f.now.Unix())
+
+	// Morgan immediately loses write/delete control of Position 104.
+	if _, err := f.svc.UploadOrders(ctx, f.morganID, f.gameID, f.pos104, f.turn1, []UploadInput{
+		{Filename: "late.txt", Reader: strings.NewReader("nope")},
+	}); !errors.Is(err, ErrPositionNotHeld) {
+		t.Errorf("former holder UploadOrders = %v, want ErrPositionNotHeld", err)
+	}
+	if err := f.svc.DeleteOrder(ctx, f.morganID, f.gameID, morganOrderID); !errors.Is(err, ErrForbidden) {
+		t.Errorf("former holder DeleteOrder = %v, want ErrForbidden", err)
+	}
+
+	// Casey (new holder) can view Morgan's existing order on Position 104 and
+	// upload additional orders during the same second.
+	byPos, err := f.svc.PlayerOrdersForTurn(ctx, f.caseyID, f.gameID, f.turn1)
+	if err != nil || len(byPos[f.pos104]) != 1 {
+		t.Fatalf("new holder PlayerOrdersForTurn = (%+v, %v), want 1 order for 104", byPos[f.pos104], err)
+	}
+	cRes, err := f.svc.UploadOrders(ctx, f.caseyID, f.gameID, f.pos104, f.turn1, []UploadInput{
+		{Filename: "casey-orders.txt", Reader: strings.NewReader("casey orders")},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	caseyOrderID := cRes.Uploaded[0].ID
+
+	// Morgan can still read their own order from their tenure, but MUST NOT see
+	// or download Casey's same-second order on Position 104.
+	if _, fh, err := f.svc.OpenPlayerOrder(ctx, f.morganID, f.gameID, morganOrderID); err != nil {
+		t.Errorf("former holder reading own tenure order: %v", err)
+	} else {
+		_ = fh.Close()
+	}
+	if _, _, err := f.svc.OpenPlayerOrder(ctx, f.morganID, f.gameID, caseyOrderID); !errors.Is(err, ErrForbidden) {
+		t.Errorf("former holder reading new holder same-second order = %v, want ErrForbidden", err)
+	}
+
+	// Lock & publish Turn 1 after the transfer -> private report for 104 goes
+	// to Casey, not Morgan.
+	f.now = f.now.Add(time.Minute)
+	f.lockTurn(f.turn1)
+	if _, err := f.svc.StageReports(ctx, f.gmID, f.gameID, f.turn1, f.pos104, []UploadInput{
+		{Filename: "report.txt", Reader: strings.NewReader("turn 1 report for 104")},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	stagedView, err := f.svc.StagedReports(ctx, f.gmID, f.gameID, f.turn1)
+	if err != nil || len(stagedView.Reports) != 1 {
+		t.Fatalf("StagedReports = (%+v, %v)", stagedView, err)
+	}
+	repID := stagedView.Reports[0].ID
+	f.now = f.now.Add(time.Minute)
+	f.publishTurn(f.turn1)
+
+	if _, fh, err := f.svc.OpenPlayerReport(ctx, f.caseyID, f.gameID, repID); err != nil {
+		t.Errorf("new holder OpenPlayerReport: %v", err)
+	} else {
+		_ = fh.Close()
+	}
+	if _, _, err := f.svc.OpenPlayerReport(ctx, f.morganID, f.gameID, repID); !errors.Is(err, ErrForbidden) {
+		t.Errorf("former holder OpenPlayerReport after transfer = %v, want ErrForbidden", err)
+	}
+	mHist, err := f.svc.PlayerHistoryTurn(ctx, f.morganID, f.gameID, f.turn1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(mHist.Orders) != 1 || mHist.Orders[0].ID != morganOrderID {
+		t.Errorf("former holder Turn 1 history orders = %+v, want only morgan's order", mHist.Orders)
+	}
+	if len(mHist.Reports) != 0 {
+		t.Errorf("former holder Turn 1 history reports = %+v, want none", mHist.Reports)
+	}
+}
+
+func TestRetiredPlayerSeesCorrectionsToPreRetirementTurn(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+
+	// Publish Turn 1 with private and shared reports while Morgan holds 104.
+	f.lockTurn(f.turn1)
+	if _, err := f.svc.StageReports(ctx, f.gmID, f.gameID, f.turn1, f.pos104, []UploadInput{
+		{Filename: "report.txt", Reader: strings.NewReader("v1 private")},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.StageReports(ctx, f.gmID, f.gameID, f.turn1, 0, []UploadInput{
+		{Filename: "news.txt", Reader: strings.NewReader("v1 shared")},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	stagedView, err := f.svc.StagedReports(ctx, f.gmID, f.gameID, f.turn1)
+	if err != nil || len(stagedView.Reports) != 2 {
+		t.Fatalf("StagedReports = (%+v, %v)", stagedView, err)
+	}
+	var privV1ID, sharedV1ID int64
+	for _, r := range stagedView.Reports {
+		if r.IsShared() {
+			sharedV1ID = r.ID
+		} else {
+			privV1ID = r.ID
+		}
+	}
+	f.now = f.now.Add(time.Minute)
+	f.publishTurn(f.turn1)
+
+	// Retire Morgan after Turn 1 is published.
+	f.now = f.now.Add(time.Minute)
+	f.exec(`UPDATE position_assignments SET ended_at = ?1 WHERE membership_id = ?2 AND ended_at IS NULL`, f.now.Unix(), f.morganMemID)
+	f.exec(`UPDATE memberships SET status = 'retired', retired_at = ?1 WHERE id = ?2`, f.now.Unix(), f.morganMemID)
+
+	// GM publishes versioned corrections to Turn 1 AFTER Morgan's retirement.
+	f.now = f.now.Add(time.Hour)
+	privV2, err := f.svc.CorrectPublishedReport(ctx, f.gmID, f.gameID, f.turn1, privV1ID,
+		UploadInput{Filename: "report.txt", Reader: strings.NewReader("v2 private corrected")}, "fix combat bug")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sharedV2, err := f.svc.CorrectPublishedReport(ctx, f.gmID, f.gameID, f.turn1, sharedV1ID,
+		UploadInput{Filename: "news.txt", Reader: strings.NewReader("v2 shared corrected")}, "fix typo")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Retired Morgan still sees and can download both corrected reports for Turn 1.
+	hist, err := f.svc.PlayerHistory(ctx, f.morganID, f.gameID)
+	if err != nil || len(hist.Turns) != 1 || hist.Turns[0].ReportCount != 2 {
+		t.Fatalf("retired PlayerHistory after correction = (%+v, %v), want 1 turn with 2 reports", hist, err)
+	}
+	ht, err := f.svc.PlayerHistoryTurn(ctx, f.morganID, f.gameID, f.turn1)
+	if err != nil || len(ht.Reports) != 2 {
+		t.Fatalf("retired PlayerHistoryTurn after correction = (%+v, %v), want 2 reports", ht, err)
+	}
+	histReps, err := f.svc.PlayerHistoricalReports(ctx, f.morganID, f.gameID)
+	if err != nil || len(histReps) != 2 {
+		t.Fatalf("retired PlayerHistoricalReports after correction = (%+v, %v), want 2 reports", histReps, err)
+	}
+	for _, id := range []int64{privV2.ID, sharedV2.ID} {
+		dl, fh, err := f.svc.OpenPlayerReport(ctx, f.morganID, f.gameID, id)
+		if err != nil {
+			t.Errorf("retired OpenPlayerReport(%d) = %v", id, err)
+			continue
+		}
+		_ = fh.Close()
+		if dl.File.Version != 2 {
+			t.Errorf("report %d version = %d, want 2", id, dl.File.Version)
+		}
+	}
+	var zipBuf bytes.Buffer
+	if _, err := f.svc.WritePlayerHistoryArchiveZIP(ctx, f.morganID, f.gameID, &zipBuf); err != nil {
+		t.Fatal(err)
+	}
+	entries := readZIPMap(t, zipBuf.Bytes())
+	if got := entries["olympia-g4-history/turn-001/reports/104/report.txt"]; got != "v2 private corrected" {
+		t.Errorf("archive private report = %q, want v2 private corrected", got)
+	}
+	if got := entries["olympia-g4-history/turn-001/shared/news.txt"]; got != "v2 shared corrected" {
+		t.Errorf("archive shared report = %q, want v2 shared corrected", got)
+	}
+
+	// Retired Morgan still cannot hide/unhide files.
+	if _, err := f.svc.HidePlayerFile(ctx, f.morganID, f.gameID, privV2.ID); !errors.Is(err, ErrPlayerRetired) {
+		t.Errorf("retired HidePlayerFile = %v, want ErrPlayerRetired", err)
+	}
+	if _, err := f.svc.UnhidePlayerTurnFiles(ctx, f.morganID, f.gameID, f.turn1); !errors.Is(err, ErrPlayerRetired) {
+		t.Errorf("retired UnhidePlayerTurnFiles = %v, want ErrPlayerRetired", err)
+	}
+}

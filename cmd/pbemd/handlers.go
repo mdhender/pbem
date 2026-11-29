@@ -158,6 +158,12 @@ func (s *server) newPasswordForm(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) newPassword(w http.ResponseWriter, r *http.Request) {
 	token, password := r.PostFormValue("token"), r.PostFormValue("password")
+	ip := clientIP(r)
+	if s.resetTokens.blocked(ip) {
+		s.render(w, r, http.StatusTooManyRequests, "new-password", "Choose a new password",
+			view{Error: tooManyAttempts, Data: map[string]string{"Token": token}})
+		return
+	}
 	again := func(msg string) {
 		s.render(w, r, http.StatusUnprocessableEntity, "new-password", "Choose a new password",
 			view{Error: msg, Data: map[string]string{"Token": token}})
@@ -168,6 +174,7 @@ func (s *server) newPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	err := s.auth.CompleteReset(r.Context(), token, password)
 	if errors.Is(err, auth.ErrInvalidToken) {
+		s.resetTokens.add(ip)
 		s.invalidLink(w, r)
 		return
 	}
@@ -179,6 +186,7 @@ func (s *server) newPassword(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	s.resetTokens.reset(ip)
 	// Every session of the account was just ended, including this browser's.
 	s.clearCookie(w)
 	http.Redirect(w, r, "/login?notice=reset-done", http.StatusSeeOther)

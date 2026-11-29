@@ -146,8 +146,10 @@ type server struct {
 	options
 	handler   http.Handler
 	templates map[string]*template.Template
-	logins    *limiter // failed sign-ins, by client and email address
-	resets    *limiter // reset requests, by client
+	logins       *limiter // failed sign-ins, by client and email address
+	resets       *limiter // reset requests, by client
+	resetTokens  *limiter // invalid password-reset token submissions, by client
+	apiAuthFails *limiter // failed /api/v1/ Bearer auth attempts, by client
 
 	// background runs work that must not delay the response. Tests replace
 	// it to run the work inline.
@@ -173,8 +175,10 @@ func newServer(opts options) (*server, error) {
 	s := &server{
 		options:    opts,
 		templates:  make(map[string]*template.Template),
-		logins:     newLimiter(5, 15*time.Minute),
-		resets:     newLimiter(10, 15*time.Minute),
+		logins:       newLimiter(5, 15*time.Minute),
+		resets:       newLimiter(10, 15*time.Minute),
+		resetTokens:  newLimiter(10, 15*time.Minute),
+		apiAuthFails: newLimiter(20, 15*time.Minute),
 		background: func(fn func()) { go fn() },
 	}
 

@@ -219,7 +219,7 @@ func (s *server) playerUploadOrders(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, files.ErrFileTooLarge) {
 		msg := fmt.Sprintf("The file exceeds the maximum allowed size (%s). Existing files have not been changed.",
-			formatBytes(s.fileSvc.MaxFileBytes()))
+			formatBytes(s.fileSvc.EffectiveMaxFileBytes(r.Context())))
 		s.renderPlayerGame(w, r, gameID, http.StatusRequestEntityTooLarge, msg)
 		return
 	}
