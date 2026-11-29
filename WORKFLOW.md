@@ -69,11 +69,9 @@ Never send to any other address.
 
 The schema is the embedded `internal/store/migrations/*.sql`, applied in filename order when the database is opened.
 
-- Until the first production deployment, change the schema by editing `0001_initial.sql` in place, then delete `tmp/pbem-agent.db`.
-  A database records only how many migrations it has run, so an edited file is silently skipped on existing databases.
-  Tell the user, who must delete their own development database too.
-- After the first production deployment, add the next numbered file (`0002_<what>.sql`) and never edit, rename, or reorder a committed migration.
-  No production deployment exists yet; ask the user if you are unsure whether that is still true.
+- Add the next numbered file (`0002_<what>.sql`, `0003_<what>.sql`, ...) for every schema change.
+  Never edit, rename, or reorder a committed migration (`0001_initial.sql` or any later migration).
+  A database records only how many migrations it has run, so editing an already-applied migration is silently skipped on existing databases.
 - Each migration runs in a transaction. Do not put `PRAGMA` statements in one.
 
 ## Verification
@@ -99,7 +97,6 @@ Report what you ran and what you saw. If a check was skipped or failed, say so.
 - **Every commit that changes Go code (including `go.mod` and `go.sum`) must bump the version in `version.go`.**
   Documentation-only commits are encouraged to bump it but are not required to.
 - Choose the bump by the change: patch for fixes, minor for new features, major for any breaking change.
-- Keep the `alpha` pre-release until the user says otherwise.
 
 ### Tags
 
@@ -108,7 +105,7 @@ Report what you ran and what you saw. If a check was skipped or failed, say so.
 ## Git workflow
 
 - Commit directly to `main`.
-  No feature branches or pull requests while the project is in alpha; history is the recovery mechanism.
+  No feature branches or pull requests; history is the recovery mechanism.
 - Agents are authorized to commit and push each task to `origin` as it is completed, provided all checks pass and Go code changes include a version bump.
 - Never commit a `.local` environment file, a database, or anything under `tmp/`.
 - Agents are authorized to create GitHub labels as needed.
